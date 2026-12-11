@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}异常台账 - 智慧停车管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="fw-bold mb-1">异常台账管理</h4>
+    <p class="text-muted small mb-0">
+      覆盖无入场记录、重复入场、超时未出场、识别低置信、车位已满 5 类异常；当前待处理
+      <strong class="text-danger">{{ pending_count }}</strong> 条
+    </p>
+  </div>
+  <button class="btn btn-outline-primary btn-sm" id="btnScanOvertime">
+    <i class="bi bi-radar me-1"></i>立即扫描超时未出场
+  </button>
+</div>
+
+<!-- 筛选栏 -->
+<div class="sp-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-3">
+      <input type="text" name="plate" value="{{ plate }}" class="form-control form-control-sm text-uppercase"
+             placeholder="按车牌号搜索...">
+    </div>
+    <div class="col-md-3">
+      <select name="anomaly_type" class="form-select form-select-sm">
+        <option value="">全部异常类型</option>
+        {% for val, label in type_choices %}
+          <option value="{{ val }}" {% if anomaly_type == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">全部状态</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>筛选</button>
+      <a href="{% url 'parking:anomaly_list' %}" class="btn btn-outline-secondary btn-sm">重置</a>
+    </div>
+  </form>
+</div>
+
+<div class="sp-card" id="anomalyTableContainer">
+  {% include "parking/partials/anomaly_table.html" %}
+</div>
+
+<!-- 处理异常弹窗 -->
+<div class="modal fade" id="handleAnomalyModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="handleAnomalyForm" novalidate>
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">处理异常 #<span id="haIdText"></span></h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger py-2 small sp-form-alert d-none"></div>
+          <input type="hidden" id="haId">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">处理结果</label>
+            <select name="status" class="form-select">
+              <option value="resolved">已处理（闭环）</option>
+              <option value="ignored">已忽略（误报）</option>
+            </select>
+          </div>
+          <div class="mb-0">
+            <label class="form-label small fw-semibold">处理说明 *</label>
+            <textarea name="handle_note" id="haNote" rows="3" class="form-control"
+                      placeholder="请填写核查结果与处理措施..." required></textarea>
+            <div class="invalid-feedback sp-field-error" data-field="handle_note"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary btn-sm">提交处理</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const container = document.getElementById("anomalyTableContainer");
+  const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById("handleAnomalyModal"));
+  const form = document.getElementById("handleAnomalyForm");
+
+  function reloadTable() {
+    SP.refreshPartial("#anomalyTableContainer", window.location.pathname + window.location.search);
+  }
+
+  container.addEventListener("click", (e) => {
+    const btn = e.target.closest(".btn-handle-anomaly");
+    if (!btn) return;
+    document.getElementById("haId").value = btn.dataset.id;
+    document.getElementById("haIdText").textContent = btn.dataset.id;
+    document.getElementById("haNote").value = "";
+    SP.clearFormErrors(form);
+    modal.show();
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    SP.clearFormErrors(form);
+    const id = document.getElementById("haId").value;
+    const res = await SP.ajaxPost(`/api/anomalies/${id}/handle/`, new FormData(form));
+    if (res.status) {
+      modal.hide();
+      SP.showToast(res.message, "success");
+      reloadTable();
+    } else {
+      SP.renderFormErrors(form, res.errors, res.error);
+    }
+  });
+
+  document.getElementById("btnScanOvertime").addEventListener("click", async () => {
+    const res = await SP.ajaxPost("{% url 'parking:anomaly_scan_overtime' %}", {});
+    if (res.status) {
+      SP.showToast(res.message, "info");
+      reloadTable();
+    } else {
+      SP.showToast(res.error, "danger");
+    }
+  });
+})();
+</script>
+{% endblock %}

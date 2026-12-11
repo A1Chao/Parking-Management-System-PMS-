@@ -1,0 +1,57 @@
+<div class="table-responsive">
+  <table class="table table-hover sp-table mb-0">
+    <thead>
+      <tr>
+        <th>记录单号</th>
+        <th>车牌号</th>
+        <th>车主</th>
+        <th>分配车位</th>
+        <th>入场时间</th>
+        <th>置信度</th>
+        <th>来源</th>
+        <th>状态</th>
+        <th>抓拍图</th>
+        <th>操作员</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for rec in recent_entries %}
+      <tr>
+        <td class="small text-muted">{{ rec.record_no }}</td>
+        <td>
+          <span class="plate-badge {% if rec.plate_number|length == 8 %}plate-badge-ev{% else %}plate-badge-blue{% endif %}">
+            {{ rec.plate_number }}
+          </span>
+        </td>
+        <td>{{ rec.vehicle.owner_name|default:"临停车辆" }}</td>
+        <td>{% if rec.parking_space %}{{ rec.parking_space.zone }}-{{ rec.parking_space.code }}{% else %}-{% endif %}</td>
+        <td class="small">{{ rec.entry_time|date:"Y-m-d H:i:s" }}</td>
+        <td>{% if rec.entry_confidence %}{{ rec.entry_confidence|floatformat:2 }}{% else %}-{% endif %}</td>
+        <td><span class="badge bg-light text-dark border">{{ rec.get_source_display }}</span></td>
+        <td>
+          {% if rec.status == 'parked' %}
+            <span class="badge bg-primary">在场</span>
+          {% elif rec.status == 'paid' %}
+            <span class="badge bg-success">已收费</span>
+          {% elif rec.status == 'monthly' %}
+            <span class="badge bg-info text-dark">月卡</span>
+          {% elif rec.status == 'free' %}
+            <span class="badge bg-secondary">免费</span>
+          {% else %}
+            <span class="badge bg-danger">{{ rec.get_status_display }}</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if rec.entry_image %}
+            <img src="{{ rec.entry_image.url }}" class="thumb-img"
+                 onclick="SP.previewImage('{{ rec.entry_image.url }}', '{{ rec.plate_number }} 入口抓拍')" alt="入口图">
+          {% else %}-{% endif %}
+        </td>
+        <td class="small">{{ rec.operator.username|default:"-" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="10" class="text-center py-4 text-muted">暂无入场记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

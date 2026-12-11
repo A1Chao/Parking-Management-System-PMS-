@@ -1,0 +1,265 @@
+:root {
+  --sp-bg: #f1f5f9;
+  --sp-nav: #0f172a;
+  --sp-nav-hover: #1e293b;
+  --sp-primary: #2563eb;
+  --sp-border: #e2e8f0;
+  --sp-text: #0f172a;
+  --sp-muted: #64748b;
+  --sp-card-radius: 12px;
+}
+
+body {
+  background-color: var(--sp-bg);
+  color: var(--sp-text);
+  font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  min-height: 100vh;
+}
+
+/* 顶部导航 */
+.sp-navbar {
+  background: linear-gradient(90deg, #0f172a 0%, #172554 100%);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+}
+
+.sp-navbar .navbar-brand {
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  font-size: 1.08rem;
+}
+
+.sp-navbar .nav-link {
+  color: rgba(255, 255, 255, 0.82);
+  border-radius: 8px;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.92rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sp-navbar .nav-link:hover,
+.sp-navbar .nav-link.active {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.sp-navbar .dropdown-menu {
+  border: 1px solid var(--sp-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+  padding: 0.4rem;
+}
+
+.sp-navbar .dropdown-item {
+  border-radius: 6px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+/* 卡片与指标 */
+.sp-card {
+  background: #ffffff;
+  border: 1px solid var(--sp-border);
+  border-radius: var(--sp-card-radius);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.sp-card-header {
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid var(--sp-border);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sp-kpi-card {
+  border: 1px solid var(--sp-border);
+  border-radius: var(--sp-card-radius);
+  background: #ffffff;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sp-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+}
+
+.sp-kpi-label {
+  font-size: 0.82rem;
+  color: var(--sp-muted);
+  font-weight: 500;
+}
+
+.sp-kpi-value {
+  font-size: 1.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  margin-top: 0.25rem;
+}
+
+.sp-kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+/* 中国车牌号徽章 */
+.plate-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.8px;
+  font-family: "Consolas", "Microsoft YaHei", monospace;
+  white-space: nowrap;
+}
+
+.plate-badge-blue {
+  background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
+  color: #ffffff;
+  border: 1.5px solid #93c5fd;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+.plate-badge-ev {
+  background: linear-gradient(180deg, #ecfdf5 0%, #10b981 100%);
+  color: #064e3b;
+  border: 1.5px solid #059669;
+}
+
+/* 表格样式 */
+.sp-table thead th {
+  background-color: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.84rem;
+  border-bottom: 1px solid var(--sp-border);
+  white-space: nowrap;
+}
+
+.sp-table tbody td {
+  vertical-align: middle;
+  font-size: 0.89rem;
+}
+
+.thumb-img {
+  width: 56px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--sp-border);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.thumb-img:hover {
+  transform: scale(1.06);
+}
+
+/* 摄像头与抓拍区 */
+.camera-stage {
+  position: relative;
+  background: #0b1120;
+  border-radius: 10px;
+  overflow: hidden;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.camera-stage video,
+.camera-stage canvas,
+.camera-stage img {
+  width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+  display: block;
+}
+
+/* 车位可视化地图（扩展1） */
+.space-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 0.75rem;
+}
+
+.space-tile {
+  border-radius: 10px;
+  padding: 0.75rem 0.65rem;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  text-align: center;
+}
+
+.space-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+}
+
+.space-tile.status-free {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.space-tile.status-occupied {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1e3a8a;
+}
+
+.space-tile.status-maintenance {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.space-code {
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.space-plate {
+  font-size: 0.78rem;
+  margin-top: 0.3rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 登录页背景 */
+.login-page {
+  min-height: 100vh;
+  background: radial-gradient(circle at 20% 20%, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #ffffff;
+  box-shadow: 0 24px 50px rgba(2, 6, 23, 0.45);
+}
+
+.plate-live-hint {
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}操作审计日志 - 智慧停车管理系统{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <h4 class="fw-bold mb-1">操作审计日志</h4>
+  <p class="text-muted small mb-0">完整记录入出场、补录、人工改价、作废、月卡续费/导入、导出与参数变更等操作</p>
+</div>
+
+<div class="sp-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-4">
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm"
+             placeholder="搜索操作人 / 对象 / 明细关键字...">
+    </div>
+    <div class="col-md-3">
+      <select name="action" class="form-select form-select-sm">
+        <option value="">全部操作类型</option>
+        {% for val, label in action_choices %}
+          <option value="{{ val }}" {% if action == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>筛选</button>
+      <a href="{% url 'parking:operation_log_list' %}" class="btn btn-outline-secondary btn-sm">重置</a>
+    </div>
+  </form>
+</div>
+
+<div class="sp-card">
+  <div class="table-responsive">
+    <table class="table table-hover sp-table mb-0">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>操作人</th>
+          <th>动作</th>
+          <th>操作对象</th>
+          <th>对象标识</th>
+          <th>操作明细</th>
+          <th>IP 地址</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in page_obj %}
+        <tr>
+          <td class="small text-muted text-nowrap">{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td class="fw-semibold">{{ log.operator_name|default:"-" }}</td>
+          <td><span class="badge bg-light text-dark border">{{ log.get_action_display }}</span></td>
+          <td>{{ log.target_type }}</td>
+          <td class="small font-monospace">{{ log.target_id|default:"-" }}</td>
+          <td class="small">{{ log.detail }}</td>
+          <td class="small text-muted">{{ log.ip_address|default:"-" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-5 text-muted">暂无操作日志</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <div class="d-flex justify-content-between align-items-center px-3 py-2 border-top small">
+    <div class="text-muted">共 {{ page_obj.paginator.count }} 条日志，第 {{ page_obj.number }}/{{ page_obj.paginator.num_pages }} 页</div>
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?q={{ q|urlencode }}&action={{ action|urlencode }}&page={{ page_obj.previous_page_number }}">上一页</a></li>
+        {% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?q={{ q|urlencode }}&action={{ action|urlencode }}&page={{ page_obj.next_page_number }}">下一页</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

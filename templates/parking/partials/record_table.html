@@ -1,0 +1,116 @@
+<div class="table-responsive">
+  <table class="table table-hover sp-table mb-0">
+    <thead>
+      <tr>
+        {% if can_manage %}
+          <th style="width:36px;"><input type="checkbox" class="form-check-input" id="checkAllRecords"></th>
+        {% endif %}
+        <th>车牌号</th>
+        <th>车主 / 车位</th>
+        <th>入场时间</th>
+        <th>出场时间</th>
+        <th>时长</th>
+        <th>实收 (元)</th>
+        <th>状态</th>
+        <th>抓拍图</th>
+        <th>来源 / 操作员</th>
+        <th class="text-end">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for rec in page_obj %}
+      <tr class="{% if rec.status == 'void' %}table-light text-muted{% endif %}">
+        {% if can_manage %}
+          <td><input type="checkbox" class="form-check-input record-row-check" value="{{ rec.id }}"></td>
+        {% endif %}
+        <td>
+          <span class="plate-badge {% if rec.plate_number|length == 8 %}plate-badge-ev{% else %}plate-badge-blue{% endif %}">
+            {{ rec.plate_number }}
+          </span>
+          <div class="small text-muted mt-1">{{ rec.record_no }}</div>
+        </td>
+        <td>
+          <div>{{ rec.vehicle.owner_name|default:"临停车辆" }}</div>
+          <div class="small text-muted">{% if rec.parking_space %}{{ rec.parking_space.zone }}-{{ rec.parking_space.code }}{% else %}未分配{% endif %}</div>
+        </td>
+        <td class="small">{{ rec.entry_time|date:"Y-m-d H:i"|default:"-" }}</td>
+        <td class="small">{{ rec.exit_time|date:"Y-m-d H:i"|default:"-" }}</td>
+        <td>{{ rec.duration_display }}</td>
+        <td class="fw-bold {% if rec.status == 'paid' %}text-success{% endif %}">¥{{ rec.amount }}</td>
+        <td>
+          {% if rec.status == 'parked' %}
+            <span class="badge bg-primary">在场</span>
+          {% elif rec.status == 'paid' %}
+            <span class="badge bg-success">已收费</span>
+          {% elif rec.status == 'free' %}
+            <span class="badge bg-info text-dark">免费</span>
+          {% elif rec.status == 'monthly' %}
+            <span class="badge bg-primary-subtle text-primary border">月卡</span>
+          {% elif rec.status == 'anomaly' %}
+            <span class="badge bg-danger">异常</span>
+          {% else %}
+            <span class="badge bg-secondary">已作废</span>
+          {% endif %}
+        </td>
+        <td class="text-nowrap">
+          {% if rec.entry_image %}
+            <img src="{{ rec.entry_image.url }}" class="thumb-img me-1" title="入口抓拍"
+                 onclick="SP.previewImage('{{ rec.entry_image.url }}', '{{ rec.plate_number }} 入口抓拍')" alt="入">
+          {% endif %}
+          {% if rec.exit_image %}
+            <img src="{{ rec.exit_image.url }}" class="thumb-img" title="出口抓拍"
+                 onclick="SP.previewImage('{{ rec.exit_image.url }}', '{{ rec.plate_number }} 出口抓拍')" alt="出">
+          {% endif %}
+          {% if not rec.entry_image and not rec.exit_image %}<span class="text-muted small">-</span>{% endif %}
+        </td>
+        <td class="small">
+          <div>{{ rec.get_source_display }}</div>
+          <div class="text-muted">{{ rec.operator.username|default:"-" }}</div>
+        </td>
+        <td class="text-end text-nowrap">
+          <button type="button" class="btn btn-sm btn-outline-secondary btn-record-detail" data-id="{{ rec.id }}">详情</button>
+          {% if rec.status == 'parked' or rec.status == 'anomaly' %}
+            <button type="button" class="btn btn-sm btn-outline-primary btn-record-backfill"
+                    data-id="{{ rec.id }}" data-plate="{{ rec.plate_number }}"
+                    data-entry="{{ rec.entry_time|date:'Y-m-d\TH:i' }}">补录结算</button>
+          {% elif can_manage and rec.status != 'void' %}
+            <button type="button" class="btn btn-sm btn-outline-warning btn-record-adjust"
+                    data-id="{{ rec.id }}" data-plate="{{ rec.plate_number }}" data-amount="{{ rec.amount }}">改价</button>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="11" class="text-center py-5 text-muted">暂无符合条件的停车记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="d-flex justify-content-between align-items-center px-3 py-2 border-top small">
+  <div class="text-muted">共 {{ page_obj.paginator.count }} 条记录，第 {{ page_obj.number }}/{{ page_obj.paginator.num_pages }} 页</div>
+  <nav>
+    <ul class="pagination pagination-sm mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?plate={{ filters.plate|urlencode }}&status={{ filters.status|urlencode }}&start_date={{ filters.start_date|urlencode }}&end_date={{ filters.end_date|urlencode }}&page={{ page_obj.previous_page_number }}">上一页</a>
+        </li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+        {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+          <li class="page-item">
+            <a class="page-link" href="?plate={{ filters.plate|urlencode }}&status={{ filters.status|urlencode }}&start_date={{ filters.start_date|urlencode }}&end_date={{ filters.end_date|urlencode }}&page={{ num }}">{{ num }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?plate={{ filters.plate|urlencode }}&status={{ filters.status|urlencode }}&start_date={{ filters.start_date|urlencode }}&end_date={{ filters.end_date|urlencode }}&page={{ page_obj.next_page_number }}">下一页</a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+</div>
+{% endif %}

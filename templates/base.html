@@ -1,0 +1,201 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}智慧停车管理系统{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <nav class="navbar navbar-expand-lg navbar-dark sp-navbar sticky-top">
+    <div class="container-fluid px-3 px-lg-4">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'parking:dashboard' %}">
+        <span class="badge bg-primary rounded-3 p-2">P</span>
+        <span>{{ system_name }}</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNavbar">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1">
+          <li class="nav-item">
+            <a class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}" href="{% url 'parking:dashboard' %}">
+              <i class="bi bi-speedometer2 me-1"></i>数据看板
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if active_nav == 'gate_entry' %}active{% endif %}" href="{% url 'parking:gate_entry' %}">
+              <i class="bi bi-box-arrow-in-right me-1"></i>车辆入场
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if active_nav == 'gate_exit' %}active{% endif %}" href="{% url 'parking:gate_exit' %}">
+              <i class="bi bi-box-arrow-right me-1"></i>出场计费
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if active_nav == 'records' %}active{% endif %}" href="{% url 'parking:record_list' %}">
+              <i class="bi bi-journal-text me-1"></i>停车记录
+            </a>
+          </li>
+
+          {% if is_admin %}
+          <!-- 下拉菜单 1：档案与车场管理 -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle {% if active_nav in 'vehicles,monthly_cards,spaces,settings' %}active{% endif %}"
+               href="#" role="button" data-bs-toggle="dropdown">
+              <i class="bi bi-building-gear me-1"></i>车场管理
+              {% if expiring_card_count > 0 %}
+                <span class="badge rounded-pill bg-warning text-dark ms-1">{{ expiring_card_count }}</span>
+              {% endif %}
+            </a>
+            <ul class="dropdown-menu">
+              <li>
+                <a class="dropdown-item {% if active_nav == 'vehicles' %}active{% endif %}" href="{% url 'parking:vehicle_list' %}">
+                  <i class="bi bi-car-front me-2"></i>车辆档案管理
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item d-flex justify-content-between align-items-center {% if active_nav == 'monthly_cards' %}active{% endif %}"
+                   href="{% url 'parking:monthly_card_list' %}">
+                  <span><i class="bi bi-credit-card-2-front me-2"></i>月卡管理</span>
+                  {% if expiring_card_count > 0 %}
+                    <span class="badge bg-warning text-dark">{{ expiring_card_count }}将到期</span>
+                  {% endif %}
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item {% if active_nav == 'spaces' %}active{% endif %}" href="{% url 'parking:space_map' %}">
+                  <i class="bi bi-grid-3x3-gap me-2"></i>可视化车位图
+                </a>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <a class="dropdown-item {% if active_nav == 'settings' %}active{% endif %}" href="{% url 'parking:settings' %}">
+                  <i class="bi bi-sliders me-2"></i>车场与计费规则
+                </a>
+              </li>
+            </ul>
+          </li>
+
+          <!-- 下拉菜单 2：异常与审计 -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle {% if active_nav in 'anomalies,logs' %}active{% endif %}"
+               href="#" role="button" data-bs-toggle="dropdown">
+              <i class="bi bi-shield-exclamation me-1"></i>异常与日志
+              {% if pending_anomaly_count > 0 %}
+                <span class="badge rounded-pill bg-danger ms-1">{{ pending_anomaly_count }}</span>
+              {% endif %}
+            </a>
+            <ul class="dropdown-menu">
+              <li>
+                <a class="dropdown-item d-flex justify-content-between align-items-center {% if active_nav == 'anomalies' %}active{% endif %}"
+                   href="{% url 'parking:anomaly_list' %}">
+                  <span><i class="bi bi-exclamation-triangle me-2"></i>异常台账</span>
+                  {% if pending_anomaly_count > 0 %}
+                    <span class="badge bg-danger">{{ pending_anomaly_count }}</span>
+                  {% endif %}
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item {% if active_nav == 'logs' %}active{% endif %}" href="{% url 'parking:operation_log_list' %}">
+                  <i class="bi bi-clock-history me-2"></i>操作审计日志
+                </a>
+              </li>
+            </ul>
+          </li>
+          {% endif %}
+        </ul>
+
+        <!-- 右侧用户信息下拉 -->
+        <div class="d-flex align-items-center gap-3">
+          {% if current_lot %}
+            <span class="text-white-50 small d-none d-xl-inline">
+              <i class="bi bi-geo-alt me-1"></i>{{ current_lot.name }}
+            </span>
+          {% endif %}
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center gap-2"
+                    type="button" data-bs-toggle="dropdown">
+              <i class="bi bi-person-circle"></i>
+              <span>{{ request.user.username }}</span>
+              <span class="badge {% if is_admin %}bg-primary{% else %}bg-info text-dark{% endif %}">
+                {{ user_role_display }}
+              </span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li class="dropdown-header small text-muted">
+                当前登录：{{ request.user.get_full_name|default:request.user.username }}
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <a class="dropdown-item text-danger" href="{% url 'parking:logout' %}">
+                  <i class="bi bi-power me-2"></i>安全注销
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <main class="container-fluid px-3 px-lg-4 py-4">
+    {% if messages %}
+      {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags|default:'info' }} alert-dismissible fade show" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- 全局 Toast 容器 -->
+  <div id="sp-toast-container" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;"></div>
+
+  <!-- 全局二次确认弹窗 -->
+  <div class="modal fade" id="spConfirmModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold" id="spConfirmTitle">确认操作</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="spConfirmBody">确定执行此操作？</div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-sm btn-danger" id="spConfirmOkBtn">确认执行</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全局图片预览弹窗 -->
+  <div class="modal fade" id="spImageModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold" id="spImageModalTitle">图片预览</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center bg-dark p-2">
+          <img id="spImageModalImg" src="" alt="预览" class="img-fluid rounded" style="max-height: 75vh;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

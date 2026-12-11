@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" width="960" height="620" font-family="'Microsoft YaHei', 'PingFang SC', 'Segoe UI', system-ui, sans-serif">
+  <defs>
+    <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="620" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="480" y="34" text-anchor="middle" font-size="18" font-weight="bold" fill="#0F172A">车辆入场 &amp; 出场道闸核心判定流程（parking/views/gate.py）</text>
+  <text x="480" y="54" text-anchor="middle" font-size="12" fill="#64748B">涵盖低置信度人工确认、60 秒幂等防重、重复入场拦截、新能源车位优先分配、无入场记录补录结算</text>
+
+  <!-- LEFT PANEL: ENTRY -->
+  <rect x="24" y="70" width="444" height="530" rx="12" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.8"/>
+  <rect x="24" y="70" width="444" height="38" rx="12" fill="#059669"/>
+  <rect x="24" y="94" width="444" height="14" fill="#059669"/>
+  <text x="246" y="95" text-anchor="middle" font-size="15" font-weight="bold" fill="#FFFFFF">一、入口道闸 · 入场判定流程 (/gate/entry/)</text>
+
+  <!-- Step E1 -->
+  <rect x="52" y="124" width="216" height="44" rx="8" fill="#ECFDF5" stroke="#34D399" stroke-width="1.4"/>
+  <text x="160" y="143" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#065F46">1. 摄像头抓拍 / 上传车辆图片</text>
+  <text x="160" y="160" text-anchor="middle" font-size="10.5" fill="#475569">原图存至 media/captures/entry/</text>
+
+  <line x1="160" y1="168" x2="160" y2="190" stroke="#059669" stroke-width="1.8" marker-end="url(#arrG)"/>
+
+  <!-- Step E2 -->
+  <rect x="52" y="192" width="216" height="46" rx="8" fill="#ECFDF5" stroke="#34D399" stroke-width="1.4"/>
+  <text x="160" y="212" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#065F46">2. ONNX 识别 &amp; 置信度检查</text>
+  <text x="160" y="229" text-anchor="middle" font-size="10.5" fill="#475569">置信度 ≥ 0.75 且符合国标车牌正则？</text>
+
+  <!-- Branch E2 -> Manual -->
+  <line x1="268" y1="215" x2="298" y2="215" stroke="#D97706" stroke-width="1.8" marker-end="url(#arrO)"/>
+  <text x="283" y="208" text-anchor="middle" font-size="10" fill="#B45309">否</text>
+  <rect x="300" y="186" width="152" height="58" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.3"/>
+  <text x="376" y="206" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#B45309">记“识别低置信”异常</text>
+  <text x="376" y="222" text-anchor="middle" font-size="10" fill="#78350F">前端弹出人工确认车牌框</text>
+  <text x="376" y="236" text-anchor="middle" font-size="10" fill="#78350F">确认后标记 source=manual</text>
+  <path d="M 376 244 L 376 278 L 270 278" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrO)"/>
+
+  <line x1="160" y1="238" x2="160" y2="262" stroke="#059669" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <text x="148" y="254" font-size="10" fill="#059669">是</text>
+
+  <!-- Step E3 -->
+  <rect x="52" y="264" width="216" height="48" rx="8" fill="#ECFDF5" stroke="#34D399" stroke-width="1.4"/>
+  <text x="160" y="284" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#065F46">3. 查询是否已有在场记录</text>
+  <text x="160" y="301" text-anchor="middle" font-size="10.5" fill="#475569">status = 'parked' 是否已存在？</text>
+
+  <!-- Branch E3 -> Idempotent / Duplicate -->
+  <line x1="268" y1="288" x2="298" y2="288" stroke="#DC2626" stroke-width="1.8" marker-end="url(#arrR)"/>
+  <text x="283" y="281" text-anchor="middle" font-size="10" fill="#DC2626">已有</text>
+  <rect x="300" y="260" width="152" height="68" rx="8" fill="#FEF2F2" stroke="#F87171" stroke-width="1.3"/>
+  <text x="376" y="279" text-anchor="middle" font-size="11" font-weight="bold" fill="#991B1B">≤ 60秒：幂等去重返回</text>
+  <line x1="312" y1="288" x2="440" y2="288" stroke="#FECACA"/>
+  <text x="376" y="305" text-anchor="middle" font-size="11" font-weight="bold" fill="#DC2626">&gt; 60秒：记“重复入场”</text>
+  <text x="376" y="320" text-anchor="middle" font-size="10" fill="#7F1D1D">拦截重复建单，写入异常台账</text>
+
+  <line x1="160" y1="312" x2="160" y2="342" stroke="#059669" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <text x="140" y="330" font-size="10" fill="#059669">无在场</text>
+
+  <!-- Step E4 -->
+  <rect x="52" y="344" width="216" height="46" rx="8" fill="#ECFDF5" stroke="#34D399" stroke-width="1.4"/>
+  <text x="160" y="364" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#065F46">4. 校验车场余位是否充足</text>
+  <text x="160" y="381" text-anchor="middle" font-size="10.5" fill="#475569">当前在场数 &lt; 总车位数 total_spaces？</text>
+
+  <!-- Branch E4 -> Lot full -->
+  <line x1="268" y1="367" x2="298" y2="367" stroke="#DC2626" stroke-width="1.8" marker-end="url(#arrR)"/>
+  <text x="283" y="360" text-anchor="middle" font-size="10" fill="#DC2626">已满</text>
+  <rect x="300" y="344" width="152" height="48" rx="8" fill="#FEF2F2" stroke="#F87171" stroke-width="1.3"/>
+  <text x="376" y="364" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#DC2626">拒绝入场 · 记满位异常</text>
+  <text x="376" y="381" text-anchor="middle" font-size="10" fill="#7F1D1D">anomaly_type = lot_full</text>
+
+  <line x1="160" y1="390" x2="160" y2="418" stroke="#059669" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <text x="142" y="408" font-size="10" fill="#059669">有余位</text>
+
+  <!-- Step E5 -->
+  <rect x="52" y="420" width="396" height="68" rx="8" fill="#F0FDF4" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="250" y="442" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#15803D">5. 智能分配空闲车位 (allocate_parking_space)</text>
+  <text x="250" y="460" text-anchor="middle" font-size="11" fill="#334155">优先级：① 人工指定车位 → ② 新能源车优先分配 EV 充电车位 → ③ 标准车位 → ④ 任意空闲位</text>
+  <text x="250" y="477" text-anchor="middle" font-size="10.5" fill="#64748B">自动关联 Vehicle 车辆档案与有效月卡标识，车位状态置为 occupied</text>
+
+  <line x1="250" y1="488" x2="250" y2="514" stroke="#059669" stroke-width="1.8" marker-end="url(#arrG)"/>
+
+  <!-- Step E6 -->
+  <rect x="52" y="516" width="396" height="62" rx="8" fill="#059669"/>
+  <text x="250" y="541" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">6. 入场抬杆放行 · 生成在场记录 (status = parked)</text>
+  <text x="250" y="562" text-anchor="middle" font-size="11" fill="#D1FAE5">生成唯一单号 PK... · 记录入场抓拍图与置信度 · 写入 OperationLog 审计日志</text>
+
+
+  <!-- RIGHT PANEL: EXIT -->
+  <rect x="492" y="70" width="444" height="530" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.8"/>
+  <rect x="492" y="70" width="444" height="38" rx="12" fill="#2563EB"/>
+  <rect x="492" y="94" width="444" height="14" fill="#2563EB"/>
+  <text x="714" y="95" text-anchor="middle" font-size="15" font-weight="bold" fill="#FFFFFF">二、出口道闸 · 出场计费与结算流程 (/gate/exit/)</text>
+
+  <!-- Step X1 -->
+  <rect x="520" y="124" width="216" height="44" rx="8" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.4"/>
+  <text x="628" y="143" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1E3A8A">1. 出口抓拍识别 / 人工输车牌</text>
+  <text x="628" y="160" text-anchor="middle" font-size="10.5" fill="#475569">低置信度同样触发人工核验弹窗</text>
+
+  <line x1="628" y1="168" x2="628" y2="192" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arrB)"/>
+
+  <!-- Step X2 -->
+  <rect x="520" y="194" width="216" height="48" rx="8" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.4"/>
+  <text x="628" y="214" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1E3A8A">2. 同步月卡状态 &amp; 配对在场单</text>
+  <text x="628" y="231" text-anchor="middle" font-size="10.5" fill="#475569">检索该车牌 status='parked' 记录</text>
+
+  <!-- Branch X2 -> No Entry -->
+  <line x1="736" y1="218" x2="766" y2="218" stroke="#D97706" stroke-width="1.8" marker-end="url(#arrO)"/>
+  <text x="751" y="211" text-anchor="middle" font-size="10" fill="#B45309">未找到</text>
+  <rect x="768" y="182" width="152" height="92" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.3"/>
+  <text x="844" y="203" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#B45309">记“无入场记录”异常</text>
+  <text x="844" y="220" text-anchor="middle" font-size="10" fill="#78350F">支持人工选择补录入场时间</text>
+  <text x="844" y="236" text-anchor="middle" font-size="10" fill="#78350F">实时试算费用 (mode=backfill)</text>
+  <text x="844" y="252" text-anchor="middle" font-size="10" fill="#059669">结算后自动将异常置为已处理</text>
+  <path d="M 844 274 L 844 328 L 738 328" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrO)"/>
+
+  <line x1="628" y1="242" x2="628" y2="294" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <text x="606" y="272" font-size="10" fill="#2563EB">配对成功</text>
+
+  <!-- Step X3 -->
+  <rect x="520" y="296" width="216" height="62" rx="8" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.4"/>
+  <text x="628" y="317" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1E3A8A">3. 纯函数计费引擎实时试算</text>
+  <text x="628" y="335" text-anchor="middle" font-size="10.5" fill="#475569">月卡免费 / 15分钟免费 / 分段阶梯</text>
+  <text x="628" y="350" text-anchor="middle" font-size="10.5" fill="#475569">生成跨自然日明细与出入抓拍对比图</text>
+
+  <line x1="628" y1="358" x2="628" y2="394" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arrB)"/>
+
+  <!-- Step X4 -->
+  <rect x="520" y="396" width="396" height="86" rx="8" fill="#F5F3FF" stroke="#A78BFA" stroke-width="1.4"/>
+  <text x="718" y="418" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#5B21B6">4. 收费员核对账单 / 管理员可选人工改价</text>
+  <text x="718" y="438" text-anchor="middle" font-size="11" fill="#334155">· 普通收费员：核对入出场照片、停车时长与应收金额，点击确认收款放行</text>
+  <text x="718" y="456" text-anchor="middle" font-size="11" fill="#334155">· 管理员特权：可输入实收改价金额，系统自动在计费明细追加改价痕迹与审计日志</text>
+  <text x="718" y="473" text-anchor="middle" font-size="10.5" fill="#64748B">最终状态自动归类为：paid（已收费） / free（免费） / monthly（月卡）</text>
+
+  <line x1="718" y1="482" x2="718" y2="514" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arrB)"/>
+
+  <!-- Step X5 -->
+  <rect x="520" y="516" width="396" height="62" rx="8" fill="#2563EB"/>
+  <text x="718" y="541" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">5. 出场结算完成 · 自动释放占用车位</text>
+  <text x="718" y="562" text-anchor="middle" font-size="11" fill="#DBEAFE">release_parking_space 将关联车位恢复为 free · 实时刷新看板今日营收与出场列表</text>
+</svg>

@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}月卡管理 - 智慧停车管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="fw-bold mb-1">月卡管理</h4>
+    <p class="text-muted small mb-0">管理固定车月卡有效期、一键续费、批量延期与 Excel 批量导入</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-outline-warning btn-sm fw-semibold" id="btnBatchExtend">
+      <i class="bi bi-calendar-plus me-1"></i>批量延期
+    </button>
+    <button class="btn btn-outline-success btn-sm" id="btnOpenImport">
+      <i class="bi bi-file-earmark-excel me-1"></i>Excel 批量导入
+    </button>
+    <button class="btn btn-primary btn-sm" id="btnAddCard">
+      <i class="bi bi-plus-lg me-1"></i>办理月卡
+    </button>
+  </div>
+</div>
+
+{% if expiring_count > 0 %}
+<div class="alert alert-warning d-flex justify-content-between align-items-center py-2 mb-3">
+  <div>
+    <i class="bi bi-bell-fill me-2"></i>
+    <strong>到期提醒：</strong>当前有 <strong>{{ expiring_count }}</strong> 张月卡将在 {{ warn_days }} 天内到期，请及时通知车主续费。
+  </div>
+  <a href="?status=expiring" class="btn btn-sm btn-warning">仅看即将到期</a>
+</div>
+{% endif %}
+
+<!-- 搜索与状态筛选 -->
+<div class="sp-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-4">
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm"
+             placeholder="搜索车牌号 / 车主 / 手机号...">
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">全部状态</option>
+        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>有效</option>
+        <option value="expiring" {% if status_filter == 'expiring' %}selected{% endif %}>即将到期（{{ warn_days }}天内）</option>
+        <option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>已过期</option>
+        <option value="revoked" {% if status_filter == 'revoked' %}selected{% endif %}>已作废</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>筛选</button>
+      <a href="{% url 'parking:monthly_card_list' %}" class="btn btn-outline-secondary btn-sm">重置</a>
+    </div>
+  </form>
+</div>
+
+<!-- 表格容器 -->
+<div class="sp-card" id="cardTableContainer">
+  {% include "parking/partials/monthly_card_table.html" %}
+</div>
+
+<!-- 新增/编辑月卡弹窗 -->
+<div class="modal fade" id="cardModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="cardForm" novalidate>
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold" id="cardModalTitle">办理月卡</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger py-2 small sp-form-alert d-none"></div>
+          <input type="hidden" name="id" id="mcId">
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">关联车辆 *</label>
+            <select name="vehicle" id="mcVehicle" class="form-select" required>
+              <option value="">请选择车辆...</option>
+              {% for v in vehicles %}
+                <option value="{{ v.id }}">{{ v.plate_number }} - {{ v.owner_name }} ({{ v.phone }})</option>
+              {% endfor %}
+            </select>
+            <div class="invalid-feedback sp-field-error" data-field="vehicle"></div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">生效日期 *</label>
+              <input type="date" name="start_date" id="mcStartDate" class="form-control" required>
+              <div class="invalid-feedback sp-field-error" data-field="start_date"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">到期日期 *</label>
+              <input type="date" name="end_date" id="mcEndDate" class="form-control" required>
+              <div class="invalid-feedback sp-field-error" data-field="end_date"></div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">金额 (元) *</label>
+              <input type="number" step="0.01" min="0" name="amount" id="mcAmount" class="form-control" value="200.00" required>
+              <div class="invalid-feedback sp-field-error" data-field="amount"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">状态</label>
+              <select name="status" id="mcStatus" class="form-select">
+                <option value="active">有效</option>
+                <option value="expired">已过期</option>
+                <option value="revoked">已作废</option>
+              </select>
+              <div class="invalid-feedback sp-field-error" data-field="status"></div>
+            </div>
+          </div>
+
+          <div class="mb-0">
+            <label class="form-label small fw-semibold">备注</label>
+            <input type="text" name="remark" id="mcRemark" class="form-control" placeholder="选填说明">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary btn-sm px-4" id="btnSaveCard">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 一键续费弹窗（选做3） -->
+<div class="modal fade" id="renewModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form id="renewForm" novalidate>
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">月卡续费：<span id="renewPlate"></span></h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger py-2 small sp-form-alert d-none"></div>
+          <input type="hidden" id="renewCardId">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">续费周期（天）</label>
+            <div class="btn-group btn-group-sm w-100 mb-2">
+              <button type="button" class="btn btn-outline-primary renew-preset" data-days="30" data-amt="200">1个月</button>
+              <button type="button" class="btn btn-outline-primary renew-preset" data-days="90" data-amt="550">3个月</button>
+              <button type="button" class="btn btn-outline-primary renew-preset" data-days="180" data-amt="1050">半年</button>
+              <button type="button" class="btn btn-outline-primary renew-preset" data-days="365" data-amt="2000">1年</button>
+            </div>
+            <input type="number" name="extend_days" id="renewDays" class="form-control form-control-sm" value="30" min="1" required>
+            <div class="invalid-feedback sp-field-error" data-field="extend_days"></div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label small fw-semibold">本次续费金额 (元)</label>
+            <input type="number" step="0.01" min="0" name="add_amount" id="renewAmount" class="form-control form-control-sm" value="200.00" required>
+            <div class="invalid-feedback sp-field-error" data-field="add_amount"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-success btn-sm">确认续费</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 批量延期弹窗（选做4） -->
+<div class="modal fade" id="batchExtendModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form id="batchExtendForm">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">批量延期月卡</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted mb-2">已选择 <strong id="batchExtendCount">0</strong> 张月卡，将统一顺延到期日期：</p>
+          <label class="form-label small fw-semibold">延期天数 *</label>
+          <input type="number" name="extend_days" id="batchExtendDays" class="form-control" value="30" min="1" max="3650" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-warning btn-sm fw-semibold">确认延期</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Excel 批量导入弹窗 -->
+<div class="modal fade" id="importModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="importForm" enctype="multipart/form-data">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">Excel 批量导入月卡</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info small py-2">
+            请按照模板格式上传 <code>.xlsx</code> 文件。若车牌已存在有效月卡，系统将自动跳过并汇总统计。
+            <a href="{% url 'parking:monthly_card_template' %}" class="fw-semibold ms-1">下载导入模板</a>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">选择 Excel 文件 *</label>
+            <input type="file" name="file" id="importFileInput" class="form-control" accept=".xlsx" required>
+          </div>
+          <div id="importResultBox" class="d-none small border rounded p-2 bg-light"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">关闭</button>
+          <button type="submit" class="btn btn-success btn-sm" id="btnDoImport">
+            <i class="bi bi-upload me-1"></i>开始导入
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const cardModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("cardModal"));
+  const renewModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("renewModal"));
+  const batchModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("batchExtendModal"));
+  const importModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("importModal"));
+  const cardForm = document.getElementById("cardForm");
+  const container = document.getElementById("cardTableContainer");
+
+  function reloadTable() {
+    SP.refreshPartial("#cardTableContainer", window.location.pathname + window.location.search);
+  }
+
+  document.getElementById("btnAddCard").addEventListener("click", () => {
+    cardForm.reset();
+    SP.clearFormErrors(cardForm);
+    document.getElementById("mcId").value = "";
+    document.getElementById("cardModalTitle").textContent = "办理月卡";
+    const today = new Date();
+    const nextMonth = new Date(today.getTime() + 30 * 86400 * 1000);
+    document.getElementById("mcStartDate").value = today.toISOString().slice(0, 10);
+    document.getElementById("mcEndDate").value = nextMonth.toISOString().slice(0, 10);
+    cardModal.show();
+  });
+
+  // 全选 & 行内按钮委托
+  container.addEventListener("change", (e) => {
+    if (e.target.id === "checkAllCards") {
+      container.querySelectorAll(".card-row-check").forEach((cb) => (cb.checked = e.target.checked));
+    }
+  });
+
+  container.addEventListener("click", async (e) => {
+    const editBtn = e.target.closest(".btn-edit-card");
+    if (editBtn) {
+      const res = await SP.ajaxGet(`/api/monthly-cards/${editBtn.dataset.id}/`);
+      if (!res.status) { SP.showToast(res.error, "danger"); return; }
+      const c = res.data;
+      cardForm.reset();
+      SP.clearFormErrors(cardForm);
+      document.getElementById("cardModalTitle").textContent = `编辑月卡：${c.plate_number}`;
+      document.getElementById("mcId").value = c.id;
+      document.getElementById("mcVehicle").value = c.vehicle;
+      document.getElementById("mcStartDate").value = c.start_date;
+      document.getElementById("mcEndDate").value = c.end_date;
+      document.getElementById("mcAmount").value = c.amount;
+      document.getElementById("mcStatus").value = c.status;
+      document.getElementById("mcRemark").value = c.remark || "";
+      cardModal.show();
+      return;
+    }
+
+    const renewBtn = e.target.closest(".btn-renew-card");
+    if (renewBtn) {
+      document.getElementById("renewCardId").value = renewBtn.dataset.id;
+      document.getElementById("renewPlate").textContent = renewBtn.dataset.plate;
+      document.getElementById("renewDays").value = 30;
+      document.getElementById("renewAmount").value = "200.00";
+      SP.clearFormErrors(document.getElementById("renewForm"));
+      renewModal.show();
+      return;
+    }
+
+    const delBtn = e.target.closest(".btn-delete-card");
+    if (delBtn) {
+      SP.confirmAction("删除月卡", `确定删除车辆 ${delBtn.dataset.plate} 的这张月卡记录吗？`, async () => {
+        const res = await SP.ajaxPost(`/api/monthly-cards/${delBtn.dataset.id}/delete/`, {});
+        if (res.status) { SP.showToast(res.message, "success"); reloadTable(); }
+        else { SP.showToast(res.error, "danger"); }
+      });
+    }
+  });
+
+  cardForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    SP.clearFormErrors(cardForm);
+    const res = await SP.ajaxPost("{% url 'parking:monthly_card_save' %}", new FormData(cardForm));
+    if (res.status) {
+      cardModal.hide();
+      SP.showToast(res.message || "保存成功", "success");
+      reloadTable();
+    } else {
+      SP.renderFormErrors(cardForm, res.errors, res.error);
+    }
+  });
+
+  // 续费快捷按钮与提交
+  document.querySelectorAll(".renew-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.getElementById("renewDays").value = btn.dataset.days;
+      document.getElementById("renewAmount").value = btn.dataset.amt;
+    });
+  });
+
+  document.getElementById("renewForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    SP.clearFormErrors(form);
+    const id = document.getElementById("renewCardId").value;
+    const res = await SP.ajaxPost(`/api/monthly-cards/${id}/renew/`, new FormData(form));
+    if (res.status) {
+      renewModal.hide();
+      SP.showToast(res.message, "success");
+      reloadTable();
+    } else {
+      SP.renderFormErrors(form, res.errors, res.error);
+    }
+  });
+
+  // 批量延期
+  document.getElementById("btnBatchExtend").addEventListener("click", () => {
+    const ids = Array.from(container.querySelectorAll(".card-row-check:checked")).map((c) => c.value);
+    if (!ids.length) { SP.showToast("请先勾选需要批量延期的月卡", "warning"); return; }
+    document.getElementById("batchExtendCount").textContent = ids.length;
+    batchModal.show();
+  });
+
+  document.getElementById("batchExtendForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ids = Array.from(container.querySelectorAll(".card-row-check:checked")).map((c) => c.value);
+    const res = await SP.ajaxPost("{% url 'parking:monthly_card_batch_extend' %}", {
+      ids_csv: ids.join(","),
+      extend_days: document.getElementById("batchExtendDays").value,
+    });
+    if (res.status) {
+      batchModal.hide();
+      SP.showToast(res.message, "success");
+      reloadTable();
+    } else {
+      SP.showToast(res.error, "danger");
+    }
+  });
+
+  // Excel 导入
+  document.getElementById("btnOpenImport").addEventListener("click", () => {
+    document.getElementById("importForm").reset();
+    document.getElementById("importResultBox").classList.add("d-none");
+    importModal.show();
+  });
+
+  document.getElementById("importForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("btnDoImport");
+    const box = document.getElementById("importResultBox");
+    btn.disabled = true;
+    try {
+      const res = await SP.ajaxPost("{% url 'parking:monthly_card_import' %}", new FormData(e.target));
+      if (res.status) {
+        const d = res.data;
+        let html = `<div class="fw-semibold text-success mb-1">${SP.escapeHtml(res.message)}</div>`;
+        if (d.skipped_plates && d.skipped_plates.length) {
+          html += `<div class="text-warning-emphasis">已跳过（已有有效月卡）：${SP.escapeHtml(d.skipped_plates.join("、"))}</div>`;
+        }
+        if (d.errors && d.errors.length) {
+          html += `<div class="text-danger mt-1">异常行明细：<ul class="mb-0 ps-3">${d.errors.map((m) => `<li>${SP.escapeHtml(m)}</li>`).join("")}</ul></div>`;
+        }
+        box.innerHTML = html;
+        box.classList.remove("d-none");
+        SP.showToast(res.message, "success");
+        reloadTable();
+      } else {
+        SP.showToast(res.error || "导入失败", "danger");
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

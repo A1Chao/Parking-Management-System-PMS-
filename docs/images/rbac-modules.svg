@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" font-family="'Microsoft YaHei', 'PingFang SC', 'Segoe UI', system-ui, sans-serif">
+  <!-- Background -->
+  <rect width="960" height="430" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="480" y="34" text-anchor="middle" font-size="18" font-weight="bold" fill="#0F172A">RBAC 双角色权限边界与九大功能模块矩阵</text>
+  <text x="480" y="54" text-anchor="middle" font-size="12" fill="#64748B">基于 UserProfile 扩展角色 + @admin_required 装饰器 + 模板上下文动态显隐控制</text>
+
+  <!-- Table Container -->
+  <rect x="28" y="72" width="904" height="334" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+
+  <!-- Table Header -->
+  <rect x="28" y="72" width="904" height="42" rx="12" fill="#0F172A"/>
+  <rect x="28" y="100" width="904" height="14" fill="#0F172A"/>
+  <text x="128" y="98" text-anchor="middle" font-size="13" font-weight="bold" fill="#F8FAFC">业务功能模块</text>
+  <text x="405" y="98" text-anchor="middle" font-size="13" font-weight="bold" fill="#F8FAFC">核心能力与业务亮点</text>
+  <text x="712" y="98" text-anchor="middle" font-size="13" font-weight="bold" fill="#38BDF8">收费员 (operator)</text>
+  <text x="854" y="98" text-anchor="middle" font-size="13" font-weight="bold" fill="#34D399">管理员 (admin)</text>
+
+  <!-- Rows (9 modules, 32px each) -->
+  <!-- Row 1 -->
+  <rect x="29" y="114" width="902" height="32" fill="#FFFFFF"/>
+  <text x="128" y="135" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">1. 登录与会话安全</text>
+  <text x="236" y="135" font-size="11.5" fill="#475569">Pillow 动态图形验证码（防重放单次失效）、全局白名单登录拦截</text>
+  <text x="712" y="135" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">✓ 支持</text>
+  <text x="854" y="135" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">✓ 支持</text>
+
+  <!-- Row 2 -->
+  <rect x="29" y="146" width="902" height="32" fill="#F8FAFC"/>
+  <text x="128" y="167" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">2. 数据统计看板</text>
+  <text x="236" y="167" font-size="11.5" fill="#475569">实时 KPI、近7日营收折线（支持点击下钻当日流水）、车型饼图、24h进场分布</text>
+  <text x="712" y="167" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">✓ 查看 &amp; 下钻</text>
+  <text x="854" y="167" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">✓ 查看 &amp; 下钻</text>
+
+  <!-- Row 3 -->
+  <rect x="29" y="178" width="902" height="32" fill="#FFFFFF"/>
+  <text x="128" y="199" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">3. 入口道闸识别</text>
+  <text x="236" y="199" font-size="11.5" fill="#475569">摄像头抓拍/传图识别、低置信人工确认、60s 幂等防重、新能源车位优先分配</text>
+  <text x="712" y="199" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">✓ 完整操作</text>
+  <text x="854" y="199" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">✓ 完整操作</text>
+
+  <!-- Row 4 -->
+  <rect x="29" y="210" width="902" height="32" fill="#F8FAFC"/>
+  <text x="128" y="231" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">4. 出口计费与结算</text>
+  <text x="236" y="231" font-size="11.5" fill="#475569">在场单自动配对、跨日计费明细、无入场记录现场补录、释放车位、特权改价</text>
+  <text x="712" y="231" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#0284C7">✓ 正常/补录结算</text>
+  <text x="854" y="231" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#059669">✓ 含人工改价</text>
+
+  <!-- Row 5 -->
+  <rect x="29" y="242" width="902" height="32" fill="#FFFFFF"/>
+  <text x="128" y="263" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">5. 停车记录与台账</text>
+  <text x="236" y="263" font-size="11.5" fill="#475569">组合筛选、出入抓拍对比详情、异常补录、导出 Excel 报表、改价与批量作废</text>
+  <text x="712" y="263" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#0284C7">✓ 查询 &amp; 补录</text>
+  <text x="854" y="263" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#059669">✓ 导出/改价/作废</text>
+
+  <!-- Row 6 -->
+  <rect x="29" y="274" width="902" height="32" fill="#F8FAFC"/>
+  <text x="128" y="295" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">6. 车辆档案管理</text>
+  <text x="236" y="295" font-size="11.5" fill="#475569">车主信息维护、6类车型、车辆实拍图上传、黑名单/停用状态、国标车牌校验</text>
+  <text x="712" y="295" text-anchor="middle" font-size="11.5" fill="#94A3B8">— 无权限</text>
+  <text x="854" y="295" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">✓ 增删改查</text>
+
+  <!-- Row 7 -->
+  <rect x="29" y="306" width="902" height="32" fill="#FFFFFF"/>
+  <text x="128" y="327" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">7. 月卡全周期管理</text>
+  <text x="236" y="327" font-size="11.5" fill="#475569">办卡、7天临期预警、一键续费、勾选批量延期、Excel 模板下载与批量导入</text>
+  <text x="712" y="327" text-anchor="middle" font-size="11.5" fill="#94A3B8">— 无权限</text>
+  <text x="854" y="327" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">✓ 全功能管理</text>
+
+  <!-- Row 8 -->
+  <rect x="29" y="338" width="902" height="32" fill="#F8FAFC"/>
+  <text x="128" y="359" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">8. 可视化分区车位图</text>
+  <text x="236" y="359" font-size="11.5" fill="#475569">按区域网格展示空闲/占用/维护状态与当前停放车牌、支持批量生成区域车位</text>
+  <text x="712" y="359" text-anchor="middle" font-size="11.5" fill="#94A3B8">— 无权限</text>
+  <text x="854" y="359" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">✓ 全功能管理</text>
+
+  <!-- Row 9 -->
+  <rect x="29" y="370" width="902" height="34" rx="10" fill="#FFFFFF"/>
+  <text x="128" y="391" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">9. 异常台账·配置·审计</text>
+  <text x="236" y="391" font-size="11.5" fill="#475569">5类异常闭环处理、超时未出场扫描、动态调整车场参数与费率、17类操作日志</text>
+  <text x="712" y="391" text-anchor="middle" font-size="11.5" fill="#94A3B8">— 无权限</text>
+  <text x="854" y="391" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">✓ 全功能管理</text>
+
+  <!-- Column Dividers -->
+  <line x1="224" y1="72" x2="224" y2="406" stroke="#E2E8F0" stroke-width="1.2"/>
+  <line x1="636" y1="72" x2="636" y2="406" stroke="#E2E8F0" stroke-width="1.2"/>
+  <line x1="786" y1="72" x2="786" y2="406" stroke="#E2E8F0" stroke-width="1.2"/>
+</svg>

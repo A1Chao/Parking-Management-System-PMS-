@@ -1,0 +1,110 @@
+<div class="table-responsive">
+  <table class="table table-hover sp-table mb-0">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>异常类型</th>
+        <th>车牌号</th>
+        <th>异常说明</th>
+        <th>抓拍图</th>
+        <th>状态</th>
+        <th>处理人 / 时间</th>
+        <th>发生时间</th>
+        <th class="text-end">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in page_obj %}
+      <tr>
+        <td class="text-muted small">#{{ item.id }}</td>
+        <td>
+          {% if item.anomaly_type == 'lot_full' or item.anomaly_type == 'no_entry' %}
+            <span class="badge bg-danger">{{ item.get_anomaly_type_display }}</span>
+          {% elif item.anomaly_type == 'overtime' or item.anomaly_type == 'duplicate_entry' %}
+            <span class="badge bg-warning text-dark">{{ item.get_anomaly_type_display }}</span>
+          {% else %}
+            <span class="badge bg-info text-dark">{{ item.get_anomaly_type_display }}</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if item.plate_number %}
+            <span class="plate-badge {% if item.plate_number|length == 8 %}plate-badge-ev{% else %}plate-badge-blue{% endif %}">
+              {{ item.plate_number }}
+            </span>
+          {% else %}
+            <span class="text-muted small">未识别</span>
+          {% endif %}
+        </td>
+        <td class="small" style="max-width: 300px;">
+          <div>{{ item.description }}</div>
+          {% if item.handle_note %}
+            <div class="text-success mt-1">处理说明：{{ item.handle_note }}</div>
+          {% endif %}
+        </td>
+        <td>
+          {% if item.capture_image %}
+            <img src="{{ item.capture_image.url }}" class="thumb-img"
+                 onclick="SP.previewImage('{{ item.capture_image.url }}', '异常 #{{ item.id }} 抓拍')" alt="异常图">
+          {% else %}-{% endif %}
+        </td>
+        <td>
+          {% if item.status == 'pending' %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">待处理</span>
+          {% elif item.status == 'resolved' %}
+            <span class="badge bg-success">已处理</span>
+          {% else %}
+            <span class="badge bg-secondary">已忽略</span>
+          {% endif %}
+        </td>
+        <td class="small">
+          {% if item.handler %}
+            <div>{{ item.handler.username }}</div>
+            <div class="text-muted">{{ item.handled_at|date:"m-d H:i" }}</div>
+          {% else %}-{% endif %}
+        </td>
+        <td class="small text-muted">{{ item.created_at|date:"Y-m-d H:i" }}</td>
+        <td class="text-end">
+          {% if item.status == 'pending' %}
+            <button type="button" class="btn btn-sm btn-primary btn-handle-anomaly" data-id="{{ item.id }}">
+              标记处理
+            </button>
+          {% else %}
+            <span class="text-muted small">已归档</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="text-center py-5 text-muted">暂无异常记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="d-flex justify-content-between align-items-center px-3 py-2 border-top small">
+  <div class="text-muted">共 {{ page_obj.paginator.count }} 条记录，第 {{ page_obj.number }}/{{ page_obj.paginator.num_pages }} 页</div>
+  <nav>
+    <ul class="pagination pagination-sm mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?plate={{ plate|urlencode }}&anomaly_type={{ anomaly_type|urlencode }}&status={{ status|urlencode }}&page={{ page_obj.previous_page_number }}">上一页</a>
+        </li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+        {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+          <li class="page-item">
+            <a class="page-link" href="?plate={{ plate|urlencode }}&anomaly_type={{ anomaly_type|urlencode }}&status={{ status|urlencode }}&page={{ num }}">{{ num }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?plate={{ plate|urlencode }}&anomaly_type={{ anomaly_type|urlencode }}&status={{ status|urlencode }}&page={{ page_obj.next_page_number }}">下一页</a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+</div>
+{% endif %}

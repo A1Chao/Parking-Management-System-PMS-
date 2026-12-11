@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}车辆入场识别 - 智慧停车管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="fw-bold mb-1">车辆入场抓拍识别</h4>
+    <p class="text-muted small mb-0">
+      支持浏览器摄像头抓拍与本地照片上传双模式；通过 <code>127.0.0.1</code> 访问可启用摄像头
+    </p>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    <div class="badge bg-light text-dark border px-3 py-2 fs-6">
+      在场 <span class="text-primary fw-bold" id="entryParkedCount">{{ parked_count }}</span> / {{ lot.total_spaces }}
+      <span class="ms-2 text-success">空位 <strong id="entryFreeCount">{{ free_count }}</strong></span>
+    </div>
+    <a href="{% url 'parking:gate_exit' %}" class="btn btn-outline-success btn-sm">
+      <i class="bi bi-box-arrow-right me-1"></i>切换出场计费
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- 左侧：摄像头抓拍 + 本地上传双模式 -->
+  <div class="col-lg-6">
+    <div class="sp-card h-100">
+      <div class="sp-card-header">
+        <span><i class="bi bi-camera-video text-primary me-2"></i>入口图像采集</span>
+        <div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-primary active" id="tabCameraBtn">
+            <i class="bi bi-webcam me-1"></i>摄像头抓拍
+          </button>
+          <button type="button" class="btn btn-outline-primary" id="tabUploadBtn">
+            <i class="bi bi-upload me-1"></i>本地照片上传
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3">
+        <!-- 模式 1：浏览器摄像头 -->
+        <div id="cameraModeBox">
+          <div class="camera-stage mb-3">
+            <video id="entryVideo" autoplay playsinline muted class="d-none"></video>
+            <div id="cameraPlaceholder" class="text-center text-white-50 p-4">
+              <i class="bi bi-camera-video-off fs-1 d-block mb-2"></i>
+              <div>点击“开启摄像头”进行实时抓拍，或切换“本地照片上传”测试</div>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button type="button" class="btn btn-outline-primary" id="btnStartCamera">
+              <i class="bi bi-play-circle me-1"></i>开启摄像头
+            </button>
+            <button type="button" class="btn btn-outline-secondary d-none" id="btnStopCamera">
+              <i class="bi bi-stop-circle me-1"></i>关闭
+            </button>
+            <button type="button" class="btn btn-primary flex-grow-1" id="btnCaptureRecognize" disabled>
+              <i class="bi bi-camera me-1"></i>抓拍并识别入场
+            </button>
+          </div>
+        </div>
+
+        <!-- 模式 2：本地图片上传 -->
+        <div id="uploadModeBox" class="d-none">
+          <div class="camera-stage mb-3">
+            <img id="uploadPreviewImg" src="" alt="上传预览" class="d-none">
+            <div id="uploadPlaceholder" class="text-center text-white-50 p-4">
+              <i class="bi bi-image fs-1 d-block mb-2"></i>
+              <div>选择车头照片（JPG/PNG），上传至后端 hyperlpr3 识别入场</div>
+            </div>
+          </div>
+          <div class="input-group mb-2">
+            <input type="file" class="form-control" id="entryImageFile" accept="image/*">
+            <button type="button" class="btn btn-primary" id="btnUploadRecognize">
+              <i class="bi bi-cpu me-1"></i>上传并识别入场
+            </button>
+          </div>
+        </div>
+
+        <!-- 可选指定车位 -->
+        <div class="mt-3 pt-3 border-top row g-2 align-items-center">
+          <label class="col-auto col-form-label small text-muted">指定车位（可选）：</label>
+          <div class="col">
+            <select id="entrySpaceSelect" class="form-select form-select-sm">
+              <option value="">系统自动分配空闲车位</option>
+              {% for sp in free_spaces %}
+                <option value="{{ sp.id }}">{{ sp.zone }}-{{ sp.code }} ({{ sp.get_space_type_display }})</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧：识别结果与人工确认面板 -->
+  <div class="col-lg-6">
+    <div class="sp-card mb-3">
+      <div class="sp-card-header">
+        <span><i class="bi bi-cpu text-success me-2"></i>识别与判定结果</span>
+        <span class="small text-muted">置信阈值 ≥ {{ lot.low_confidence_threshold }} · 防重 {{ lot.idempotency_seconds }}s</span>
+      </div>
+      <div class="p-3">
+        <div id="entryResultAlert" class="alert alert-secondary small mb-3">
+          等待抓拍或上传图片进行车牌识别...
+        </div>
+
+        <!-- 抓拍图与车牌框绘制画布 -->
+        <div class="row g-3 align-items-center mb-3">
+          <div class="col-md-5">
+            <div class="border rounded p-1 bg-dark text-center" style="min-height: 150px; display:flex; align-items:center; justify-content:center;">
+              <canvas id="entryOverlayCanvas" class="img-fluid rounded d-none" style="max-height: 170px; cursor:pointer;"></canvas>
+              <span id="entryNoSnapshot" class="text-white-50 small">暂无抓拍图</span>
+            </div>
+          </div>
+          <div class="col-md-7">
+            <dl class="row mb-0 small">
+              <dt class="col-4 text-muted">识别车牌</dt>
+              <dd class="col-8" id="resPlate"><span class="text-muted">-</span></dd>
+              <dt class="col-4 text-muted">识别置信度</dt>
+              <dd class="col-8" id="resConfidence">-</dd>
+              <dt class="col-4 text-muted">车牌框坐标</dt>
+              <dd class="col-8 font-monospace" id="resBox">-</dd>
+              <dt class="col-4 text-muted">推理耗时</dt>
+              <dd class="col-8" id="resElapsed">-</dd>
+              <dt class="col-4 text-muted">分配车位</dt>
+              <dd class="col-8" id="resSpace">-</dd>
+            </dl>
+          </div>
+        </div>
+
+        <!-- 人工确认 / 人工录入入场表单 -->
+        <div class="border rounded p-3 bg-light" id="manualEntryCard">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-semibold small">
+              <i class="bi bi-pencil-square text-warning me-1"></i>人工确认 / 手动登记入场
+            </span>
+            <span class="badge bg-warning-subtle text-warning-emphasis">来源标记：人工录入</span>
+          </div>
+          <form id="manualEntryForm" novalidate>
+            <div class="alert alert-danger py-2 small sp-form-alert d-none"></div>
+            <input type="hidden" name="capture_rel_path" id="manualCapturePath">
+            <input type="hidden" name="confidence" id="manualConfidence">
+            <div class="row g-2">
+              <div class="col-md-6">
+                <input type="text" name="plate_number" id="manualPlateInput"
+                       class="form-control form-control-sm text-uppercase"
+                       placeholder="输入或修正车牌，如 京A88888" data-plate-validate required>
+                <div class="invalid-feedback sp-field-error" data-field="plate_number"></div>
+              </div>
+              <div class="col-md-6">
+                <input type="text" name="remark" class="form-control form-control-sm"
+                       placeholder="备注（如：污损车牌人工核验）">
+              </div>
+            </div>
+            <div class="mt-2 text-end">
+              <button type="submit" class="btn btn-warning btn-sm fw-semibold" id="btnManualConfirm">
+                <i class="bi bi-check2-circle me-1"></i>人工确认入场
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 最近入场记录（局部刷新） -->
+<div class="sp-card mt-4">
+  <div class="sp-card-header">
+    <span><i class="bi bi-clock-history text-primary me-2"></i>最近入场记录</span>
+    <button class="btn btn-sm btn-outline-secondary" id="btnRefreshRecent">
+      <i class="bi bi-arrow-clockwise me-1"></i>刷新
+    </button>
+  </div>
+  <div id="recentEntriesContainer">
+    {% include "parking/partials/recent_entries.html" %}
+  </div>
+</div>
+
+<canvas id="captureHiddenCanvas" class="d-none"></canvas>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const video = document.getElementById("entryVideo");
+  const placeholder = document.getElementById("cameraPlaceholder");
+  const btnStart = document.getElementById("btnStartCamera");
+  const btnStop = document.getElementById("btnStopCamera");
+  const btnCapture = document.getElementById("btnCaptureRecognize");
+  const fileInput = document.getElementById("entryImageFile");
+  const uploadImg = document.getElementById("uploadPreviewImg");
+  const uploadPlaceholder = document.getElementById("uploadPlaceholder");
+  const btnUpload = document.getElementById("btnUploadRecognize");
+  const spaceSelect = document.getElementById("entrySpaceSelect");
+  const overlayCanvas = document.getElementById("entryOverlayCanvas");
+  const noSnapshot = document.getElementById("entryNoSnapshot");
+  let mediaStream = null;
+
+  // 模式切换
+  const tabCam = document.getElementById("tabCameraBtn");
+  const tabUp = document.getElementById("tabUploadBtn");
+  const camBox = document.getElementById("cameraModeBox");
+  const upBox = document.getElementById("uploadModeBox");
+
+  tabCam.addEventListener("click", () => {
+    tabCam.classList.add("btn-primary", "active");
+    tabCam.classList.remove("btn-outline-primary");
+    tabUp.classList.remove("btn-primary", "active");
+    tabUp.classList.add("btn-outline-primary");
+    camBox.classList.remove("d-none");
+    upBox.classList.add("d-none");
+  });
+
+  tabUp.addEventListener("click", () => {
+    tabUp.classList.add("btn-primary", "active");
+    tabUp.classList.remove("btn-outline-primary");
+    tabCam.classList.remove("btn-primary", "active");
+    tabCam.classList.add("btn-outline-primary");
+    upBox.classList.remove("d-none");
+    camBox.classList.add("d-none");
+  });
+
+  // 开启/关闭摄像头
+  btnStart.addEventListener("click", async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      SP.showToast("当前浏览器或访问地址不支持摄像头，请通过 http://127.0.0.1 访问或使用本地照片上传", "warning");
+      return;
+    }
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      video.srcObject = mediaStream;
+      video.classList.remove("d-none");
+      placeholder.classList.add("d-none");
+      btnStart.classList.add("d-none");
+      btnStop.classList.remove("d-none");
+      btnCapture.disabled = false;
+    } catch (err) {
+      SP.showToast("无法打开摄像头：" + err.message + "，可切换“本地照片上传”模式", "danger");
+    }
+  });
+
+  btnStop.addEventListener("click", () => {
+    if (mediaStream) {
+      mediaStream.getTracks().forEach((t) => t.stop());
+      mediaStream = null;
+    }
+    video.srcObject = null;
+    video.classList.add("d-none");
+    placeholder.classList.remove("d-none");
+    btnStart.classList.remove("d-none");
+    btnStop.classList.add("d-none");
+    btnCapture.disabled = true;
+  });
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    uploadImg.src = URL.createObjectURL(file);
+    uploadImg.classList.remove("d-none");
+    uploadPlaceholder.classList.add("d-none");
+  });
+
+  function drawSnapshotWithBox(url, box) {
+    if (!url) return;
+    const img = new Image();
+    img.onload = () => {
+      overlayCanvas.width = img.naturalWidth;
+      overlayCanvas.height = img.naturalHeight;
+      const ctx = overlayCanvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      if (Array.isArray(box) && box.length === 4) {
+        const [x1, y1, x2, y2] = box;
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = Math.max(3, Math.round(img.naturalWidth / 200));
+        ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      }
+      overlayCanvas.classList.remove("d-none");
+      noSnapshot.classList.add("d-none");
+      overlayCanvas.onclick = () => SP.previewImage(url, "入口抓拍图");
+    };
+    img.src = url;
+  }
+
+  function renderRecognitionResult(res) {
+    const alertEl = document.getElementById("entryResultAlert");
+    const data = res.data || {};
+    const recog = data.recognition || {};
+
+    if (recog.capture_url) {
+      drawSnapshotWithBox(recog.capture_url, recog.box);
+      document.getElementById("manualCapturePath").value = recog.capture_rel_path || "";
+      document.getElementById("manualConfidence").value = recog.confidence || "";
+    }
+
+    const plate = (data.record && data.record.plate_number) || recog.plate || "";
+    if (plate) {
+      const cls = plate.length === 8 ? "plate-badge-ev" : "plate-badge-blue";
+      document.getElementById("resPlate").innerHTML = `<span class="plate-badge ${cls}">${SP.escapeHtml(plate)}</span>`;
+      document.getElementById("manualPlateInput").value = plate;
+      document.getElementById("manualPlateInput").dispatchEvent(new Event("input"));
+    } else {
+      document.getElementById("resPlate").innerHTML = '<span class="text-danger">未识别到车牌</span>';
+    }
+
+    document.getElementById("resConfidence").textContent =
+      recog.confidence ? `${(recog.confidence * 100).toFixed(1)}%` : "-";
+    document.getElementById("resBox").textContent =
+      recog.box && recog.box.length === 4 ? `[${recog.box.join(", ")}]` : "-";
+    document.getElementById("resElapsed").textContent =
+      recog.elapsed_ms !== undefined ? `${recog.elapsed_ms} ms` : "-";
+    document.getElementById("resSpace").textContent =
+      (data.record && data.record.space_code) || "-";
+
+    const action = data.action;
+    if (!res.status) {
+      alertEl.className = "alert alert-danger small mb-3";
+      alertEl.textContent = res.error || "入场处理失败";
+      SP.showToast(res.error || "入场处理失败", "danger");
+    } else if (action === "entered") {
+      alertEl.className = "alert alert-success small mb-3";
+      alertEl.textContent = data.message + (data.is_monthly_card ? "（有效月卡车辆）" : "");
+      if (data.parked_count !== undefined) {
+        document.getElementById("entryParkedCount").textContent = data.parked_count;
+        document.getElementById("entryFreeCount").textContent = data.free_count;
+      }
+      SP.showToast(data.message, "success");
+    } else if (action === "idempotent") {
+      alertEl.className = "alert alert-info small mb-3";
+      alertEl.textContent = data.message;
+      SP.showToast(data.message, "info");
+    } else if (action === "duplicate_entry") {
+      alertEl.className = "alert alert-warning small mb-3";
+      alertEl.textContent = data.message;
+      SP.showToast(data.message, "warning");
+    } else if (action === "need_manual_confirm") {
+      alertEl.className = "alert alert-warning small mb-3";
+      alertEl.textContent = data.message + " 请在下方“人工确认”栏核对车牌并提交。";
+      SP.showToast("需人工确认车牌", "warning");
+      document.getElementById("manualPlateInput").focus();
+    }
+
+    SP.refreshPartial("#recentEntriesContainer", "{% url 'parking:gate_entry' %}");
+  }
+
+  async function submitEntryFormData(fd, btn) {
+    fd.append("space_id", spaceSelect.value || "");
+    const oldHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>识别中...';
+    try {
+      const res = await SP.ajaxPost("{% url 'parking:gate_entry_recognize' %}", fd);
+      renderRecognitionResult(res);
+    } catch (err) {
+      SP.showToast("识别请求失败：" + err.message, "danger");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+    }
+  }
+
+  btnCapture.addEventListener("click", () => {
+    if (!video.videoWidth) {
+      SP.showToast("摄像头画面未就绪", "warning");
+      return;
+    }
+    const hiddenCanvas = document.getElementById("captureHiddenCanvas");
+    hiddenCanvas.width = video.videoWidth;
+    hiddenCanvas.height = video.videoHeight;
+    hiddenCanvas.getContext("2d").drawImage(video, 0, 0);
+    const dataUrl = hiddenCanvas.toDataURL("image/jpeg", 0.9);
+    const fd = new FormData();
+    fd.append("image_data", dataUrl);
+    submitEntryFormData(fd, btnCapture);
+  });
+
+  btnUpload.addEventListener("click", () => {
+    const file = fileInput.files[0];
+    if (!file) {
+      SP.showToast("请先选择一张车辆照片", "warning");
+      return;
+    }
+    const fd = new FormData();
+    fd.append("image_file", file);
+    submitEntryFormData(fd, btnUpload);
+  });
+
+  // 人工确认入场
+  const manualForm = document.getElementById("manualEntryForm");
+  manualForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    SP.clearFormErrors(manualForm);
+    const fd = new FormData(manualForm);
+    fd.append("space_id", spaceSelect.value || "");
+    const btn = document.getElementById("btnManualConfirm");
+    btn.disabled = true;
+    try {
+      const res = await SP.ajaxPost("{% url 'parking:gate_entry_confirm' %}", fd);
+      if (res.status) {
+        renderRecognitionResult(res);
+        manualForm.reset();
+        document.getElementById("manualCapturePath").value = "";
+      } else {
+        SP.renderFormErrors(manualForm, res.errors, res.error);
+        if (res.data) renderRecognitionResult(res);
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById("btnRefreshRecent").addEventListener("click", () => {
+    SP.refreshPartial("#recentEntriesContainer", "{% url 'parking:gate_entry' %}");
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}可视化车位图 - 智慧停车管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="fw-bold mb-1">车位级管理与可视化车位图</h4>
+    <p class="text-muted small mb-0">
+      实时查看 {{ lot.name }} 各区域车位占用状态，点击任意车位可快捷切换维护/释放状态
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-primary btn-sm" id="btnBatchSpaces">
+      <i class="bi bi-grid-3x3-gap me-1"></i>批量生成车位
+    </button>
+    <button class="btn btn-primary btn-sm" id="btnAddSpace">
+      <i class="bi bi-plus-lg me-1"></i>新增车位
+    </button>
+  </div>
+</div>
+
+<!-- 状态概览与筛选 -->
+<div class="sp-card p-3 mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex flex-wrap gap-3 small">
+      <span>总计车位：<strong>{{ summary.total }}</strong></span>
+      <span class="text-success"><i class="bi bi-square-fill me-1"></i>空闲：<strong>{{ summary.free }}</strong></span>
+      <span class="text-primary"><i class="bi bi-square-fill me-1"></i>占用：<strong>{{ summary.occupied }}</strong></span>
+      <span class="text-secondary"><i class="bi bi-square-fill me-1"></i>维护中：<strong>{{ summary.maintenance }}</strong></span>
+    </div>
+    <form method="get" class="d-flex gap-2">
+      <select name="zone" class="form-select form-select-sm" style="width: 130px;">
+        <option value="">全部区域</option>
+        {% for z in zones_all %}
+          <option value="{{ z }}" {% if zone_filter == z %}selected{% endif %}>{{ z }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="form-select form-select-sm" style="width: 120px;">
+        <option value="">全部状态</option>
+        <option value="free" {% if status_filter == 'free' %}selected{% endif %}>空闲</option>
+        <option value="occupied" {% if status_filter == 'occupied' %}selected{% endif %}>占用</option>
+        <option value="maintenance" {% if status_filter == 'maintenance' %}selected{% endif %}>维护中</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">筛选</button>
+      <a href="{% url 'parking:space_map' %}" class="btn btn-outline-secondary btn-sm">重置</a>
+    </form>
+  </div>
+</div>
+
+<div id="spaceGridContainer">
+  {% include "parking/partials/space_grid.html" %}
+</div>
+
+<!-- 新增/编辑单个车位弹窗 -->
+<div class="modal fade" id="spaceModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form id="spaceForm" novalidate>
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">新增车位</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger py-2 small sp-form-alert d-none"></div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">车位编号 *</label>
+            <input type="text" name="code" class="form-control form-control-sm text-uppercase" placeholder="如 A-001" required>
+            <div class="invalid-feedback sp-field-error" data-field="code"></div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">所属区域 *</label>
+            <input type="text" name="zone" class="form-control form-control-sm" value="A区" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">车位类型</label>
+            <select name="space_type" class="form-select form-select-sm">
+              <option value="standard">标准车位</option>
+              <option value="ev">新能源充电车位</option>
+              <option value="accessible">无障碍车位</option>
+            </select>
+          </div>
+          <div class="mb-0">
+            <label class="form-label small fw-semibold">初始状态</label>
+            <select name="status" class="form-select form-select-sm">
+              <option value="free">空闲</option>
+              <option value="maintenance">维护中</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary btn-sm">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 批量生成车位弹窗 -->
+<div class="modal fade" id="batchSpaceModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form id="batchSpaceForm">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">批量生成车位</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">区域名称</label>
+            <input type="text" name="zone" class="form-control form-control-sm" value="C区" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">编号前缀</label>
+            <input type="text" name="prefix" class="form-control form-control-sm text-uppercase" value="C-" required>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">起始序号</label>
+              <input type="number" name="start_num" class="form-control form-control-sm" value="1" min="1" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">生成数量</label>
+              <input type="number" name="count" class="form-control form-control-sm" value="10" min="1" max="200" required>
+            </div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label small fw-semibold">车位类型</label>
+            <select name="space_type" class="form-select form-select-sm">
+              <option value="standard">标准车位</option>
+              <option value="ev">新能源充电车位</option>
+              <option value="accessible">无障碍车位</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary btn-sm">立即生成</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 点击车位快捷操作弹窗 -->
+<div class="modal fade" id="spaceActionModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title fw-bold">车位 <span id="saCode"></span></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body small">
+        <div class="mb-2"><strong>区域：</strong><span id="saZone"></span></div>
+        <div class="mb-2"><strong>类型：</strong><span id="saType"></span></div>
+        <div class="mb-2"><strong>当前状态：</strong><span id="saStatus"></span></div>
+        <div class="mb-3"><strong>停放车牌：</strong><span id="saPlate"></span></div>
+        <input type="hidden" id="saId">
+        <div class="d-grid gap-2">
+          <button type="button" class="btn btn-sm btn-outline-success btn-set-space-status" data-status="free">
+            设为空闲 / 释放车位
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary btn-set-space-status" data-status="maintenance">
+            设为维护中
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger" id="btnDeleteSpace">
+            删除此车位
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const spaceModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("spaceModal"));
+  const batchModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("batchSpaceModal"));
+  const actionModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("spaceActionModal"));
+  const container = document.getElementById("spaceGridContainer");
+
+  function reloadGrid() {
+    window.location.reload();
+  }
+
+  document.getElementById("btnAddSpace").addEventListener("click", () => {
+    const f = document.getElementById("spaceForm");
+    f.reset();
+    SP.clearFormErrors(f);
+    spaceModal.show();
+  });
+
+  document.getElementById("btnBatchSpaces").addEventListener("click", () => {
+    batchModal.show();
+  });
+
+  document.getElementById("spaceForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    SP.clearFormErrors(f);
+    const res = await SP.ajaxPost("{% url 'parking:space_save' %}", new FormData(f));
+    if (res.status) { spaceModal.hide(); SP.showToast(res.message, "success"); reloadGrid(); }
+    else { SP.renderFormErrors(f, res.errors, res.error); }
+  });
+
+  document.getElementById("batchSpaceForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const res = await SP.ajaxPost("{% url 'parking:space_batch_create' %}", new FormData(e.target));
+    if (res.status) { batchModal.hide(); SP.showToast(res.message, "success"); reloadGrid(); }
+    else { SP.showToast(res.error, "danger"); }
+  });
+
+  container.addEventListener("click", (e) => {
+    const tile = e.target.closest(".space-tile");
+    if (!tile) return;
+    document.getElementById("saId").value = tile.dataset.id;
+    document.getElementById("saCode").textContent = tile.dataset.code;
+    document.getElementById("saZone").textContent = tile.dataset.zone;
+    document.getElementById("saType").textContent = tile.dataset.type;
+    document.getElementById("saStatus").textContent = tile.dataset.statusDisplay;
+    document.getElementById("saPlate").textContent = tile.dataset.plate || "无";
+    actionModal.show();
+  });
+
+  document.querySelectorAll(".btn-set-space-status").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = document.getElementById("saId").value;
+      const res = await SP.ajaxPost(`/api/spaces/${id}/status/`, { status: btn.dataset.status });
+      if (res.status) { actionModal.hide(); SP.showToast(res.message, "success"); reloadGrid(); }
+      else { SP.showToast(res.error, "danger"); }
+    });
+  });
+
+  document.getElementById("btnDeleteSpace").addEventListener("click", async () => {
+    const id = document.getElementById("saId").value;
+    const res = await SP.ajaxPost(`/api/spaces/${id}/delete/`, {});
+    if (res.status) { actionModal.hide(); SP.showToast(res.message, "success"); reloadGrid(); }
+    else { SP.showToast(res.error, "danger"); }
+  });
+})();
+</script>
+{% endblock %}

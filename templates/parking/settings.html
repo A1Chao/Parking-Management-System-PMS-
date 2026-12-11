@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}车场与计费规则配置 - 智慧停车管理系统{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h4 class="fw-bold mb-1">车场与计费规则配置</h4>
+  <p class="text-muted small mb-0">所有识别阈值、防重窗口、免费时长、单价与日封顶均持久化在数据库中，修改后实时生效</p>
+</div>
+
+<div class="row g-4">
+  <!-- 车场参数 -->
+  <div class="col-lg-6">
+    <div class="sp-card h-100">
+      <div class="sp-card-header">
+        <span><i class="bi bi-building text-primary me-2"></i>车场基础与识别参数</span>
+      </div>
+      <div class="p-4">
+        <form id="lotForm" novalidate>
+          <div class="alert alert-danger py-2 small sp-form-alert d-none"></div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">车场名称 *</label>
+            {{ lot_form.name }}
+            <div class="invalid-feedback sp-field-error" data-field="name"></div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">总车位数 *</label>
+              {{ lot_form.total_spaces }}
+              <div class="invalid-feedback sp-field-error" data-field="total_spaces"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">联系电话</label>
+              {{ lot_form.contact_phone }}
+              <div class="invalid-feedback sp-field-error" data-field="contact_phone"></div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">车场地址</label>
+            {{ lot_form.address }}
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">低置信阈值 (0.1~0.99)</label>
+              {{ lot_form.low_confidence_threshold }}
+              <div class="invalid-feedback sp-field-error" data-field="low_confidence_threshold"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">防重时间窗 (秒)</label>
+              {{ lot_form.idempotency_seconds }}
+              <div class="invalid-feedback sp-field-error" data-field="idempotency_seconds"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">超时未出阈值 (小时)</label>
+              {{ lot_form.overtime_hours }}
+              <div class="invalid-feedback sp-field-error" data-field="overtime_hours"></div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-save me-1"></i>保存车场配置
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 计费规则 -->
+  <div class="col-lg-6">
+    <div class="sp-card h-100">
+      <div class="sp-card-header">
+        <span><i class="bi bi-currency-yen text-success me-2"></i>计费规则配置</span>
+      </div>
+      <div class="p-4">
+        <form id="billingRuleForm" novalidate>
+          <div class="alert alert-danger py-2 small sp-form-alert d-none"></div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">规则名称 *</label>
+            {{ rule_form.name }}
+            <div class="invalid-feedback sp-field-error" data-field="name"></div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">免费时长 (分钟) *</label>
+              {{ rule_form.free_minutes }}
+              <div class="invalid-feedback sp-field-error" data-field="free_minutes"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">计费向上取整单位 (分钟) *</label>
+              {{ rule_form.billing_unit_minutes }}
+              <div class="invalid-feedback sp-field-error" data-field="billing_unit_minutes"></div>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">首小时单价 (元) *</label>
+              {{ rule_form.first_hour_price }}
+              <div class="invalid-feedback sp-field-error" data-field="first_hour_price"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">后续单价 (元/小时) *</label>
+              {{ rule_form.subsequent_price }}
+              <div class="invalid-feedback sp-field-error" data-field="subsequent_price"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">单日封顶 (元) *</label>
+              {{ rule_form.daily_cap }}
+              <div class="invalid-feedback sp-field-error" data-field="daily_cap"></div>
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label small fw-semibold">规则备注说明</label>
+            {{ rule_form.remark }}
+          </div>
+          <button type="submit" class="btn btn-success px-4">
+            <i class="bi bi-check2-circle me-1"></i>保存计费规则
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  document.getElementById("lotForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    SP.clearFormErrors(f);
+    const res = await SP.ajaxPost("{% url 'parking:lot_save' %}", new FormData(f));
+    if (res.status) SP.showToast(res.message, "success");
+    else SP.renderFormErrors(f, res.errors, res.error);
+  });
+
+  document.getElementById("billingRuleForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    SP.clearFormErrors(f);
+    const res = await SP.ajaxPost("{% url 'parking:billing_rule_save' %}", new FormData(f));
+    if (res.status) SP.showToast(res.message, "success");
+    else SP.renderFormErrors(f, res.errors, res.error);
+  });
+})();
+</script>
+{% endblock %}

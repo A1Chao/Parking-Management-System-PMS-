@@ -1,0 +1,102 @@
+<div class="table-responsive">
+  <table class="table table-hover sp-table mb-0">
+    <thead>
+      <tr>
+        <th style="width: 36px;"><input type="checkbox" class="form-check-input" id="checkAllCards"></th>
+        <th>车牌号</th>
+        <th>车主 / 手机</th>
+        <th>生效日期</th>
+        <th>到期日期</th>
+        <th>剩余天数</th>
+        <th>金额 (元)</th>
+        <th>状态</th>
+        <th>备注</th>
+        <th class="text-end">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for card in page_obj %}
+      <tr>
+        <td><input type="checkbox" class="form-check-input card-row-check" value="{{ card.id }}"></td>
+        <td>
+          <span class="plate-badge {% if card.vehicle.plate_number|length == 8 %}plate-badge-ev{% else %}plate-badge-blue{% endif %}">
+            {{ card.vehicle.plate_number }}
+          </span>
+        </td>
+        <td>
+          <div class="fw-semibold">{{ card.vehicle.owner_name }}</div>
+          <div class="small text-muted">{{ card.vehicle.phone }}</div>
+        </td>
+        <td>{{ card.start_date|date:"Y-m-d" }}</td>
+        <td>{{ card.end_date|date:"Y-m-d" }}</td>
+        <td>
+          {% if card.effective_status == 'revoked' %}
+            <span class="text-muted">-</span>
+          {% elif card.days_remaining < 0 %}
+            <span class="text-danger small">已过期</span>
+          {% elif card.is_expiring_soon %}
+            <span class="badge bg-warning text-dark">剩 {{ card.days_remaining }} 天</span>
+          {% else %}
+            <span class="text-success fw-semibold">{{ card.days_remaining }} 天</span>
+          {% endif %}
+        </td>
+        <td class="fw-semibold">¥{{ card.amount }}</td>
+        <td>
+          {% if card.effective_status == 'active' %}
+            <span class="badge bg-success">有效</span>
+          {% elif card.effective_status == 'expired' %}
+            <span class="badge bg-secondary">已过期</span>
+          {% else %}
+            <span class="badge bg-danger">已作废</span>
+          {% endif %}
+        </td>
+        <td class="small text-muted">{{ card.remark|default:"-" }}</td>
+        <td class="text-end text-nowrap">
+          <button type="button" class="btn btn-sm btn-outline-success btn-renew-card"
+                  data-id="{{ card.id }}" data-plate="{{ card.vehicle.plate_number }}">
+            续费
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-primary btn-edit-card" data-id="{{ card.id }}">
+            编辑
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger btn-delete-card"
+                  data-id="{{ card.id }}" data-plate="{{ card.vehicle.plate_number }}">
+            删除
+          </button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="10" class="text-center py-5 text-muted">暂无月卡记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="d-flex justify-content-between align-items-center px-3 py-2 border-top small">
+  <div class="text-muted">共 {{ page_obj.paginator.count }} 条记录，第 {{ page_obj.number }}/{{ page_obj.paginator.num_pages }} 页</div>
+  <nav>
+    <ul class="pagination pagination-sm mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?q={{ q|urlencode }}&status={{ status_filter|urlencode }}&page={{ page_obj.previous_page_number }}">上一页</a>
+        </li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+        {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+          <li class="page-item">
+            <a class="page-link" href="?q={{ q|urlencode }}&status={{ status_filter|urlencode }}&page={{ num }}">{{ num }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?q={{ q|urlencode }}&status={{ status_filter|urlencode }}&page={{ page_obj.next_page_number }}">下一页</a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+</div>
+{% endif %}

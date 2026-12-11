@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 510" width="960" height="510" font-family="'Microsoft YaHei', 'PingFang SC', 'Segoe UI', system-ui, sans-serif">
+  <defs>
+    <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="510" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="480" y="34" text-anchor="middle" font-size="18" font-weight="bold" fill="#0F172A">停车计费引擎算法图解（utils/billing.py 默认校园标准规则）</text>
+  <text x="480" y="54" text-anchor="middle" font-size="12" fill="#64748B">所有费率参数均从数据库 BillingRule 动态读取（管理员可在“系统设置”实时修改，视图层零硬编码）</text>
+
+  <!-- PART 1: Single Day Ladder -->
+  <rect x="28" y="70" width="904" height="196" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="48" y="96" font-size="14" font-weight="bold" fill="#0F172A">一、单日计费优先级与时间阶梯轴</text>
+  <rect x="650" y="79" width="262" height="26" rx="13" fill="#DCFCE7" stroke="#86EFAC"/>
+  <text x="781" y="96" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#166534">最高优先级：有效期内月卡车辆全程 0.00 元</text>
+
+  <!-- Timeline Bar -->
+  <!-- Segment 1: 0 - 15m -->
+  <rect x="52" y="118" width="165" height="56" rx="8" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="134" y="142" text-anchor="middle" font-size="13" font-weight="bold" fill="#15803D">免费时段</text>
+  <text x="134" y="161" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">0.00 元</text>
+
+  <!-- Segment 2: 15m01s - 60m -->
+  <rect x="225" y="118" width="210" height="56" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="330" y="142" text-anchor="middle" font-size="13" font-weight="bold" fill="#1D4ED8">首小时固定费</text>
+  <text x="330" y="161" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E40AF">5.00 元（一旦超15分钟）</text>
+
+  <!-- Segment 3: > 60m -->
+  <rect x="443" y="118" width="265" height="56" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="575" y="142" text-anchor="middle" font-size="13" font-weight="bold" fill="#B45309">后续递增计费（2.00 元/小时）</text>
+  <text x="575" y="161" text-anchor="middle" font-size="11.5" fill="#92400E">按 15 分钟向上取整 = 每满/不满 15 分钟 +0.50 元</text>
+
+  <!-- Segment 4: Daily Cap -->
+  <rect x="716" y="118" width="192" height="56" rx="8" fill="#FEE2E2" stroke="#EF4444" stroke-width="1.5"/>
+  <text x="812" y="142" text-anchor="middle" font-size="13" font-weight="bold" fill="#B91C1C">单日封顶保护</text>
+  <text x="812" y="161" text-anchor="middle" font-size="12" font-weight="bold" fill="#991B1B">最高 30.00 元 / 自然日</text>
+
+  <!-- Time ticks -->
+  <line x1="52" y1="188" x2="900" y2="188" stroke="#334155" stroke-width="1.5" marker-end="url(#arrDark)"/>
+  <text x="52" y="206" font-size="11" font-weight="bold" fill="#334155">0分 (入场)</text>
+  <text x="221" y="206" text-anchor="middle" font-size="11" font-weight="bold" fill="#15803D">15分00秒</text>
+  <text x="439" y="206" text-anchor="middle" font-size="11" font-weight="bold" fill="#1D4ED8">60分钟 (1小时)</text>
+  <text x="575" y="206" text-anchor="middle" font-size="11" fill="#B45309">75分(5.5元) · 90分(6.0元) ...</text>
+  <text x="720" y="206" font-size="11" font-weight="bold" fill="#B91C1C">13小时30分 (达30元封顶)</text>
+
+  <text x="52" y="236" font-size="11.5" fill="#475569">💡 关键细节：免费时长按总秒数精确判定（≤ 900 秒免费，901 秒即 15分01秒 开始按首小时 5.00 元计费；超过 60 分钟后每 15 分钟为一计费单元向上取整）。</text>
+  <text x="52" y="254" font-size="11.5" fill="#475569">💡 注意：一旦总停车时长超过 15 分钟免费期，跨天切分后的每个自然日片段均按独立片段（首小时 + 续时 + 当日 30 元封顶）分别计费再求和。</text>
+
+  <!-- PART 2: Cross-Day Split Example -->
+  <rect x="28" y="280" width="904" height="212" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="48" y="308" font-size="14" font-weight="bold" fill="#0F172A">二、跨自然日（00:00 零点切分）演算实例：22:50 入场 → 次日 01:20 出场（共停 2小时30分 = 150分钟）</text>
+
+  <!-- Day 1 Box -->
+  <rect x="52" y="326" width="356" height="106" rx="10" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.5"/>
+  <text x="230" y="349" text-anchor="middle" font-size="13" font-weight="bold" fill="#1E3A8A">第一自然日片段：Day 1（22:50 ~ 24:00）</text>
+  <text x="68" y="372" font-size="11.5" fill="#334155">· 实际停留：70 分钟</text>
+  <text x="68" y="392" font-size="11.5" fill="#334155">· 15分钟向上取整：⌈70 / 15⌉ × 15 = <tspan font-weight="bold" fill="#1D4ED8">75 分钟</tspan></text>
+  <text x="68" y="414" font-size="11.5" fill="#0F172A">· 片段费用：首小时 5.00 + 续时15分(1×0.50) = <tspan font-weight="bold" fill="#1D4ED8">5.50 元</tspan></text>
+
+  <!-- Midnight Divider -->
+  <line x1="432" y1="320" x2="432" y2="442" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="6 4"/>
+  <rect x="397" y="444" width="70" height="22" rx="6" fill="#FEE2E2" stroke="#F87171"/>
+  <text x="432" y="459" text-anchor="middle" font-size="11" font-weight="bold" fill="#B91C1C">00:00 切分</text>
+
+  <!-- Day 2 Box -->
+  <rect x="456" y="326" width="356" height="106" rx="10" fill="#F5F3FF" stroke="#A78BFA" stroke-width="1.5"/>
+  <text x="634" y="349" text-anchor="middle" font-size="13" font-weight="bold" fill="#5B21B6">第二自然日片段：Day 2（00:00 ~ 01:20）</text>
+  <text x="472" y="372" font-size="11.5" fill="#334155">· 实际停留：80 分钟</text>
+  <text x="472" y="392" font-size="11.5" fill="#334155">· 15分钟向上取整：⌈80 / 15⌉ × 15 = <tspan font-weight="bold" fill="#6D28D9">90 分钟</tspan></text>
+  <text x="472" y="414" font-size="11.5" fill="#0F172A">· 片段费用：首小时 5.00 + 续时30分(2×0.50) = <tspan font-weight="bold" fill="#6D28D9">6.00 元</tspan></text>
+
+  <!-- Total Box -->
+  <rect x="824" y="326" width="92" height="106" rx="10" fill="#0F172A"/>
+  <text x="870" y="358" text-anchor="middle" font-size="12" fill="#94A3B8">两日累加</text>
+  <text x="870" y="380" text-anchor="middle" font-size="12" fill="#E2E8F0">5.50 + 6.00</text>
+  <text x="870" y="410" text-anchor="middle" font-size="16" font-weight="bold" fill="#38BDF8">11.50 元</text>
+
+  <text x="52" y="480" font-size="11.5" fill="#475569">📄 系统自动将每日算式写入 ParkingRecord.billing_detail 字段，收费员在出口页面与停车台账详情弹窗均可查看完整分日账单说明。</text>
+</svg>

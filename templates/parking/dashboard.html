@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}数据统计看板 - 智慧停车管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h4 class="fw-bold mb-1">运营数据统计看板</h4>
+    <p class="text-muted small mb-0">
+      实时聚合车场车位占用、收入趋势与通行分布；点击近 7 日收入折线图任意日期可查看当日流水明细
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'parking:gate_entry' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-camera-video me-1"></i>入场抓拍
+    </a>
+    <a href="{% url 'parking:gate_exit' %}" class="btn btn-success btn-sm">
+      <i class="bi bi-cash-coin me-1"></i>出场计费
+    </a>
+    <button class="btn btn-outline-secondary btn-sm" id="btnRefreshDashboard">
+      <i class="bi bi-arrow-clockwise me-1"></i>刷新数据
+    </button>
+  </div>
+</div>
+
+<!-- KPI 指标卡 -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="sp-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="sp-kpi-label">今日入场</div>
+          <div class="sp-kpi-value text-primary" id="kpiTodayEntry">{{ kpis.today_entry }}</div>
+        </div>
+        <span class="sp-kpi-icon bg-primary-subtle text-primary"><i class="bi bi-box-arrow-in-right"></i></span>
+      </div>
+      <div class="small text-muted mt-2">今日累计入场车次</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="sp-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="sp-kpi-label">今日出场</div>
+          <div class="sp-kpi-value text-info" id="kpiTodayExit">{{ kpis.today_exit }}</div>
+        </div>
+        <span class="sp-kpi-icon bg-info-subtle text-info"><i class="bi bi-box-arrow-right"></i></span>
+      </div>
+      <div class="small text-muted mt-2">今日已完成离场</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="sp-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="sp-kpi-label">在场车辆 / 总车位</div>
+          <div class="sp-kpi-value" id="kpiParkedRatio">{{ kpis.parked_count }} / {{ kpis.total_spaces }}</div>
+        </div>
+        <span class="sp-kpi-icon bg-secondary-subtle text-secondary"><i class="bi bi-p-square"></i></span>
+      </div>
+      <div class="small text-muted mt-2">剩余空闲 <strong id="kpiFreeSpaces">{{ kpis.free_spaces }}</strong> 位</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="sp-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="sp-kpi-label">车位占用率</div>
+          <div class="sp-kpi-value" id="kpiOccupancy">{{ kpis.occupancy_rate }}%</div>
+        </div>
+        <span class="sp-kpi-icon bg-warning-subtle text-warning"><i class="bi bi-pie-chart"></i></span>
+      </div>
+      <div class="progress mt-2" style="height: 6px;">
+        <div class="progress-bar bg-primary" id="kpiOccupancyBar" style="width: {{ kpis.occupancy_rate }}%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="sp-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="sp-kpi-label">今日收入 (元)</div>
+          <div class="sp-kpi-value text-success" id="kpiTodayIncome">¥{{ kpis.today_income }}</div>
+        </div>
+        <span class="sp-kpi-icon bg-success-subtle text-success"><i class="bi bi-currency-yen"></i></span>
+      </div>
+      <div class="small text-muted mt-2">当日已收费实收</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="sp-kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="sp-kpi-label">待处理异常</div>
+          <div class="sp-kpi-value text-danger" id="kpiPendingAnomalies">{{ kpis.pending_anomalies }}</div>
+        </div>
+        <span class="sp-kpi-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-octagon"></i></span>
+      </div>
+      <div class="small text-muted mt-2">
+        {% if is_admin %}
+          <a href="{% url 'parking:anomaly_list' %}?status=pending" class="text-decoration-none">立即前往处理 →</a>
+        {% else %}
+          异常台账待管理员处置
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 图表区第一行：近 7 日收入趋势（支持点击联动）+ 车型分布 -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="sp-card h-100">
+      <div class="sp-card-header">
+        <span><i class="bi bi-graph-up-arrow text-primary me-2"></i>近 7 日收入趋势（点击数据点查看当日流水）</span>
+        <span class="badge bg-primary-subtle text-primary">图表联动</span>
+      </div>
+      <div class="p-3">
+        <div id="chartIncomeTrend" style="height: 310px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="sp-card h-100">
+      <div class="sp-card-header">
+        <span><i class="bi bi-pie-chart-fill text-success me-2"></i>在册车型分布</span>
+      </div>
+      <div class="p-3">
+        <div id="chartVehiclePie" style="height: 310px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 选做5：图表联动流水明细面板（默认隐藏，点击折线图日期后展开） -->
+<div class="sp-card mb-4 d-none" id="dayDetailPanel">
+  <div class="sp-card-header bg-light">
+    <div>
+      <i class="bi bi-receipt text-primary me-2"></i>
+      <strong id="dayDetailTitle">当日收费流水明细</strong>
+      <span class="badge bg-success ms-2" id="dayDetailSummary"></span>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCloseDayDetail">收起</button>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover sp-table mb-0">
+      <thead>
+        <tr>
+          <th>记录单号</th>
+          <th>车牌号</th>
+          <th>车主</th>
+          <th>入场时间</th>
+          <th>出场时间</th>
+          <th>停留时长</th>
+          <th>状态</th>
+          <th class="text-end">实收金额(元)</th>
+          <th>操作员</th>
+        </tr>
+      </thead>
+      <tbody id="dayDetailBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 图表区第二行：24 小时进场分布 + 提醒卡片 -->
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="sp-card h-100">
+      <div class="sp-card-header">
+        <span><i class="bi bi-bar-chart-fill text-info me-2"></i>24 小时进场时段分布（近 30 日）</span>
+      </div>
+      <div class="p-3">
+        <div id="chartHourlyEntries" style="height: 280px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="sp-card mb-3">
+      <div class="sp-card-header">
+        <span><i class="bi bi-bell-fill text-warning me-2"></i>月卡到期提醒（{{ warn_days }} 天内）</span>
+        {% if is_admin %}
+          <a href="{% url 'parking:monthly_card_list' %}?status=expiring" class="small text-decoration-none">全部</a>
+        {% endif %}
+      </div>
+      <div class="list-group list-group-flush">
+        {% for card in expiring_cards %}
+          <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+            <div>
+              <span class="fw-semibold">{{ card.vehicle.plate_number }}</span>
+              <span class="text-muted small ms-1">{{ card.vehicle.owner_name }}</span>
+            </div>
+            <span class="badge bg-warning text-dark">剩 {{ card.days_remaining }} 天 ({{ card.end_date|date:"m-d" }})</span>
+          </div>
+        {% empty %}
+          <div class="list-group-item text-muted small text-center py-3">暂无即将到期的月卡</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="sp-card">
+      <div class="sp-card-header">
+        <span><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>待处理异常速览</span>
+        {% if is_admin %}
+          <a href="{% url 'parking:anomaly_list' %}?status=pending" class="small text-decoration-none">全部</a>
+        {% endif %}
+      </div>
+      <div class="list-group list-group-flush">
+        {% for item in recent_anomalies %}
+          <div class="list-group-item py-2">
+            <div class="d-flex justify-content-between">
+              <span class="badge bg-danger-subtle text-danger">{{ item.get_anomaly_type_display }}</span>
+              <span class="text-muted small">{{ item.created_at|date:"m-d H:i" }}</span>
+            </div>
+            <div class="small mt-1 text-truncate" title="{{ item.description }}">
+              <strong>{{ item.plate_number|default:"未识别" }}</strong>：{{ item.description }}
+            </div>
+          </div>
+        {% empty %}
+          <div class="list-group-item text-muted small text-center py-3">当前无待处理异常</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script>
+(function () {
+  const incomeChart = echarts.init(document.getElementById("chartIncomeTrend"));
+  const pieChart = echarts.init(document.getElementById("chartVehiclePie"));
+  const hourlyChart = echarts.init(document.getElementById("chartHourlyEntries"));
+
+  async function loadDayDetail(dateStr) {
+    const panel = document.getElementById("dayDetailPanel");
+    const tbody = document.getElementById("dayDetailBody");
+    const titleEl = document.getElementById("dayDetailTitle");
+    const summaryEl = document.getElementById("dayDetailSummary");
+
+    titleEl.textContent = `${dateStr} 离场结算流水明细`;
+    summaryEl.textContent = "加载中...";
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-3 text-muted">正在加载...</td></tr>';
+    panel.classList.remove("d-none");
+    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    const res = await SP.ajaxGet(`{% url 'parking:dashboard_day_detail_api' %}?date=${encodeURIComponent(dateStr)}`);
+    if (!res.status) {
+      SP.showToast(res.error || "流水加载失败", "danger");
+      return;
+    }
+    const d = res.data;
+    summaryEl.textContent = `共 ${d.count} 笔离场（收费 ${d.paid_count} 笔），合计 ¥${d.total_income}`;
+    if (!d.items.length) {
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">该日期暂无离场结算记录</td></tr>';
+      return;
+    }
+    tbody.innerHTML = d.items.map((item) => {
+      const plateCls = item.plate_number.length === 8 ? "plate-badge-ev" : "plate-badge-blue";
+      const statusBadge = {
+        paid: "bg-success",
+        free: "bg-info text-dark",
+        monthly: "bg-primary",
+      }[item.status] || "bg-secondary";
+      return `
+        <tr>
+          <td class="small text-muted">${SP.escapeHtml(item.record_no)}</td>
+          <td><span class="plate-badge ${plateCls}">${SP.escapeHtml(item.plate_number)}</span></td>
+          <td>${SP.escapeHtml(item.owner_name)}</td>
+          <td class="small">${SP.escapeHtml(item.entry_time)}</td>
+          <td class="small">${SP.escapeHtml(item.exit_time)}</td>
+          <td>${SP.escapeHtml(item.duration_display)}</td>
+          <td><span class="badge ${statusBadge}">${SP.escapeHtml(item.status_display)}</span></td>
+          <td class="text-end fw-bold text-success">¥${SP.escapeHtml(item.amount)}</td>
+          <td class="small">${SP.escapeHtml(item.operator)}</td>
+        </tr>`;
+    }).join("");
+  }
+
+  async function loadStats() {
+    const res = await SP.ajaxGet("{% url 'parking:dashboard_stats_api' %}");
+    if (!res.status) {
+      SP.showToast(res.error || "统计数据加载失败", "danger");
+      return;
+    }
+    const { kpis, income_trend, vehicle_distribution, hourly_entries } = res.data;
+
+    document.getElementById("kpiTodayEntry").textContent = kpis.today_entry;
+    document.getElementById("kpiTodayExit").textContent = kpis.today_exit;
+    document.getElementById("kpiParkedRatio").textContent = `${kpis.parked_count} / ${kpis.total_spaces}`;
+    document.getElementById("kpiFreeSpaces").textContent = kpis.free_spaces;
+    document.getElementById("kpiOccupancy").textContent = `${kpis.occupancy_rate}%`;
+    document.getElementById("kpiOccupancyBar").style.width = `${kpis.occupancy_rate}%`;
+    document.getElementById("kpiTodayIncome").textContent = `¥${kpis.today_income}`;
+    document.getElementById("kpiPendingAnomalies").textContent = kpis.pending_anomalies;
+
+    incomeChart.setOption({
+      tooltip: {
+        trigger: "axis",
+        formatter: (params) => {
+          const p = params[0];
+          const idx = p.dataIndex;
+          return `${p.axisValue}<br/>当日收入：<b>¥${Number(p.value).toFixed(2)}</b><br/>收费笔数：${income_trend.counts[idx]} 笔<br/><span style="color:#94a3b8;font-size:11px;">点击节点查看该日明细</span>`;
+        },
+      },
+      grid: { left: 48, right: 20, top: 25, bottom: 32 },
+      xAxis: { type: "category", data: income_trend.dates, boundaryGap: false },
+      yAxis: { type: "value", name: "元" },
+      series: [{
+        name: "日收入",
+        type: "line",
+        smooth: true,
+        symbolSize: 9,
+        data: income_trend.amounts,
+        itemStyle: { color: "#2563eb" },
+        lineStyle: { width: 3 },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: "rgba(37, 99, 235, 0.28)" },
+            { offset: 1, color: "rgba(37, 99, 235, 0.02)" },
+          ]),
+        },
+      }],
+    });
+
+    pieChart.setOption({
+      tooltip: { trigger: "item", formatter: "{b}：{c} 辆 ({d}%)" },
+      legend: { bottom: 0, textStyle: { fontSize: 12 } },
+      color: ["#2563eb", "#10b981", "#f59e0b", "#6366f1", "#ec4899", "#64748b"],
+      series: [{
+        name: "车型分布",
+        type: "pie",
+        radius: ["44%", "70%"],
+        center: ["50%", "44%"],
+        label: { formatter: "{b}\n{d}%" },
+        data: vehicle_distribution.length ? vehicle_distribution : [{ name: "暂无档案", value: 1 }],
+      }],
+    });
+
+    hourlyChart.setOption({
+      tooltip: { trigger: "axis" },
+      grid: { left: 42, right: 16, top: 20, bottom: 32 },
+      xAxis: { type: "category", data: hourly_entries.hours },
+      yAxis: { type: "value", minInterval: 1 },
+      series: [{
+        name: "进场车次",
+        type: "bar",
+        barMaxWidth: 22,
+        data: hourly_entries.counts,
+        itemStyle: { color: "#0ea5e9", borderRadius: [4, 4, 0, 0] },
+      }],
+    });
+  }
+
+  // 图表联动点击事件
+  incomeChart.on("click", (params) => {
+    if (params && params.name) {
+      loadDayDetail(params.name);
+    }
+  });
+
+  document.getElementById("btnCloseDayDetail").addEventListener("click", () => {
+    document.getElementById("dayDetailPanel").classList.add("d-none");
+  });
+  document.getElementById("btnRefreshDashboard").addEventListener("click", loadStats);
+
+  window.addEventListener("resize", () => {
+    incomeChart.resize();
+    pieChart.resize();
+    hourlyChart.resize();
+  });
+
+  loadStats();
+})();
+</script>
+{% endblock %}

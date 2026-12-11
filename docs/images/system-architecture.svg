@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="'Microsoft YaHei', 'PingFang SC', 'Segoe UI', system-ui, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3B82F6"/>
+    </marker>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="960" height="560" rx="14" fill="url(#bgGrad)" stroke="#CBD5E1" stroke-width="1.5"/>
+
+  <!-- Title -->
+  <text x="480" y="34" text-anchor="middle" font-size="18" font-weight="bold" fill="#0F172A">智慧停车管理系统 · 分层架构与请求流转图</text>
+  <text x="480" y="54" text-anchor="middle" font-size="12" fill="#64748B">全链路本地化部署（无需外网 CDN / 云端 API） · Ajax 接口统一返回 HTTP 200 + JSON 结构</text>
+
+  <!-- Layer 1: Browser Frontend -->
+  <rect x="36" y="72" width="888" height="84" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="36" y="72" width="118" height="84" rx="10" fill="#2563EB"/>
+  <text x="95" y="110" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">浏览器前端层</text>
+  <text x="95" y="130" text-anchor="middle" font-size="11" fill="#DBEAFE">Templates + JS</text>
+
+  <rect x="172" y="85" width="170" height="58" rx="8" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="257" y="108" text-anchor="middle" font-size="13" font-weight="bold" fill="#1E3A8A">WebRTC 摄像头抓拍</text>
+  <text x="257" y="128" text-anchor="middle" font-size="11" fill="#475569">Canvas Base64 / 本地传图</text>
+
+  <rect x="358" y="85" width="175" height="58" rx="8" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="445" y="108" text-anchor="middle" font-size="13" font-weight="bold" fill="#1E3A8A">Bootstrap 5 交互界面</text>
+  <text x="445" y="128" text-anchor="middle" font-size="11" fill="#475569">弹窗表单 / 局部表格刷新</text>
+
+  <rect x="549" y="85" width="175" height="58" rx="8" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="636" y="108" text-anchor="middle" font-size="13" font-weight="bold" fill="#1E3A8A">ECharts 5 数据看板</text>
+  <text x="636" y="128" text-anchor="middle" font-size="11" fill="#475569">营收趋势 / 点击下钻联动</text>
+
+  <rect x="740" y="85" width="166" height="58" rx="8" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="823" y="108" text-anchor="middle" font-size="13" font-weight="bold" fill="#1E3A8A">Fetch Ajax 通信层</text>
+  <text x="823" y="128" text-anchor="middle" font-size="11" fill="#475569">CSRF Token + 统一提示</text>
+
+  <!-- Arrow Layer 1 -> Layer 2 -->
+  <line x1="480" y1="156" x2="480" y2="178" stroke="#3B82F6" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <text x="492" y="171" font-size="11" fill="#2563EB">HTTP 页面请求 / POST Ajax JSON ({status, data, error})</text>
+
+  <!-- Layer 2: Middleware & Decorators -->
+  <rect x="36" y="182" width="888" height="68" rx="10" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="36" y="182" width="118" height="68" rx="10" fill="#D97706"/>
+  <text x="95" y="213" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">安全与拦截层</text>
+  <text x="95" y="231" text-anchor="middle" font-size="11" fill="#FEF3C7">认证 · 权限 · 容错</text>
+
+  <rect x="172" y="194" width="250" height="44" rx="7" fill="#FFFFFF" stroke="#FDE68A"/>
+  <text x="297" y="213" text-anchor="middle" font-size="12" font-weight="bold" fill="#92400E">LoginRequiredWhitelistMiddleware</text>
+  <text x="297" y="229" text-anchor="middle" font-size="10.5" fill="#78350F">未登录拦截（放行 /login/ /captcha/ /static/）</text>
+
+  <rect x="438" y="194" width="225" height="44" rx="7" fill="#FFFFFF" stroke="#FDE68A"/>
+  <text x="550" y="213" text-anchor="middle" font-size="12" font-weight="bold" fill="#92400E">@admin_required 角色装饰器</text>
+  <text x="550" y="229" text-anchor="middle" font-size="10.5" fill="#78350F">区分管理员 (admin) 与收费员 (operator)</text>
+
+  <rect x="679" y="194" width="227" height="44" rx="7" fill="#FFFFFF" stroke="#FDE68A"/>
+  <text x="792" y="213" text-anchor="middle" font-size="12" font-weight="bold" fill="#92400E">@ajax_view 异常兜底装饰器</text>
+  <text x="792" y="229" text-anchor="middle" font-size="10.5" fill="#78350F">捕获异常转 HTTP 200 + status=False</text>
+
+  <!-- Arrow Layer 2 -> Layer 3 -->
+  <line x1="480" y1="250" x2="480" y2="272" stroke="#3B82F6" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Layer 3: Views Layer -->
+  <rect x="36" y="276" width="888" height="82" rx="10" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="36" y="276" width="118" height="82" rx="10" fill="#059669"/>
+  <text x="95" y="313" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">业务视图层</text>
+  <text x="95" y="332" text-anchor="middle" font-size="11" fill="#D1FAE5">parking/views/*</text>
+
+  <g font-size="12" font-weight="bold" fill="#065F46" text-anchor="middle">
+    <rect x="170" y="289" width="96" height="56" rx="7" fill="#FFFFFF" stroke="#A7F3D0"/>
+    <text x="218" y="313">出入场道闸</text>
+    <text x="218" y="331" font-size="10.5" font-weight="normal" fill="#475569">gate.py</text>
+
+    <rect x="276" y="289" width="96" height="56" rx="7" fill="#FFFFFF" stroke="#A7F3D0"/>
+    <text x="324" y="313">记录与台账</text>
+    <text x="324" y="331" font-size="10.5" font-weight="normal" fill="#475569">records.py</text>
+
+    <rect x="382" y="289" width="96" height="56" rx="7" fill="#FFFFFF" stroke="#A7F3D0"/>
+    <text x="430" y="313">车辆与月卡</text>
+    <text x="430" y="331" font-size="10.5" font-weight="normal" fill="#475569">vehicle/card</text>
+
+    <rect x="488" y="289" width="96" height="56" rx="7" fill="#FFFFFF" stroke="#A7F3D0"/>
+    <text x="536" y="313">可视化车位</text>
+    <text x="536" y="331" font-size="10.5" font-weight="normal" fill="#475569">spaces.py</text>
+
+    <rect x="594" y="289" width="96" height="56" rx="7" fill="#FFFFFF" stroke="#A7F3D0"/>
+    <text x="642" y="313">异常台账</text>
+    <text x="642" y="331" font-size="10.5" font-weight="normal" fill="#475569">anomalies.py</text>
+
+    <rect x="700" y="289" width="96" height="56" rx="7" fill="#FFFFFF" stroke="#A7F3D0"/>
+    <text x="748" y="313">统计看板</text>
+    <text x="748" y="331" font-size="10.5" font-weight="normal" fill="#475569">dashboard.py</text>
+
+    <rect x="806" y="289" width="102" height="56" rx="7" fill="#FFFFFF" stroke="#A7F3D0"/>
+    <text x="857" y="313">配置与日志</text>
+    <text x="857" y="331" font-size="10.5" font-weight="normal" fill="#475569">system/auth</text>
+  </g>
+
+  <!-- Arrows Layer 3 -> Layer 4 -->
+  <line x1="270" y1="358" x2="270" y2="382" stroke="#64748B" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <line x1="480" y1="358" x2="480" y2="382" stroke="#64748B" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <line x1="710" y1="358" x2="710" y2="382" stroke="#64748B" stroke-width="2" marker-end="url(#arrowSlate)"/>
+
+  <!-- Layer 4: Core Engines & Services -->
+  <rect x="36" y="386" width="888" height="72" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="36" y="386" width="118" height="72" rx="10" fill="#7C3AED"/>
+  <text x="95" y="418" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">核心引擎层</text>
+  <text x="95" y="437" text-anchor="middle" font-size="11" fill="#EDE9FE">解耦纯函数 + 服务</text>
+
+  <rect x="172" y="397" width="235" height="50" rx="7" fill="#FFFFFF" stroke="#DDD6FE"/>
+  <text x="289" y="418" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#5B21B6">车牌识别引擎 (utils/plate.py)</text>
+  <text x="289" y="436" text-anchor="middle" font-size="10.5" fill="#475569">hyperlpr3 离线 ONNX 单例 + 国标车牌正则</text>
+
+  <rect x="423" y="397" width="235" height="50" rx="7" fill="#FFFFFF" stroke="#DDD6FE"/>
+  <text x="540" y="418" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#5B21B6">纯函数计费引擎 (utils/billing.py)</text>
+  <text x="540" y="436" text-anchor="middle" font-size="10.5" fill="#475569">动态读取费率 · 自然日切分 · 15分钟取整</text>
+
+  <rect x="674" y="397" width="232" height="50" rx="7" fill="#FFFFFF" stroke="#DDD6FE"/>
+  <text x="790" y="418" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#5B21B6">公共服务 + 验证码 (services.py)</text>
+  <text x="790" y="436" text-anchor="middle" font-size="10.5" fill="#475569">智能分车位 · 超时扫描 · 操作日志 · Pillow</text>
+
+  <!-- Arrows Layer 4 -> Layer 5 -->
+  <line x1="289" y1="458" x2="289" y2="480" stroke="#64748B" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <line x1="540" y1="458" x2="540" y2="480" stroke="#64748B" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <line x1="790" y1="458" x2="790" y2="480" stroke="#64748B" stroke-width="2" marker-end="url(#arrowSlate)"/>
+
+  <!-- Layer 5: Storage & Local Assets -->
+  <rect x="36" y="484" width="888" height="58" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+  <rect x="36" y="484" width="118" height="58" rx="10" fill="#334155"/>
+  <text x="95" y="510" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">数据与存储层</text>
+  <text x="95" y="528" text-anchor="middle" font-size="11" fill="#CBD5E1">全部离线本地化</text>
+
+  <rect x="172" y="493" width="235" height="40" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="289" y="518" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">本地 ONNX 权重 (models_weights/)</text>
+
+  <rect x="423" y="493" width="235" height="40" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="540" y="518" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">MySQL 8.0 数据库 (8 张核心业务表)</text>
+
+  <rect x="674" y="493" width="232" height="40" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="790" y="518" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">抓拍图库 (media/) &amp; 静态库 (static/)</text>
+</svg>

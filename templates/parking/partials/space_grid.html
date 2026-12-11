@@ -1,0 +1,40 @@
+{% for zone, spaces in grouped_spaces.items %}
+<div class="sp-card mb-3">
+  <div class="sp-card-header">
+    <span><i class="bi bi-geo-alt-fill text-primary me-2"></i>{{ zone }}</span>
+    <span class="small text-muted">共 {{ spaces|length }} 个车位</span>
+  </div>
+  <div class="p-3">
+    <div class="space-grid">
+      {% for sp in spaces %}
+      <div class="space-tile status-{{ sp.status }}"
+           data-id="{{ sp.id }}"
+           data-code="{{ sp.code }}"
+           data-zone="{{ sp.zone }}"
+           data-type="{{ sp.get_space_type_display }}"
+           data-status="{{ sp.status }}"
+           data-status-display="{{ sp.get_status_display }}"
+           data-plate="{{ sp.current_plate }}">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="space-code">{{ sp.code }}</span>
+          {% if sp.space_type == 'ev' %}
+            <i class="bi bi-lightning-charge-fill text-success" title="新能源充电位"></i>
+          {% elif sp.space_type == 'accessible' %}
+            <i class="bi bi-universal-access text-info" title="无障碍车位"></i>
+          {% endif %}
+        </div>
+        <div class="small">{{ sp.get_status_display }}</div>
+        <div class="space-plate">
+          {% if sp.current_plate %}{{ sp.current_plate }}{% else %}&nbsp;{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% empty %}
+<div class="sp-card p-5 text-center text-muted">
+  <i class="bi bi-grid-3x3-gap fs-1 d-block mb-2"></i>
+  暂无车位数据，可点击右上角“批量生成车位”快速初始化车位图。
+</div>
+{% endfor %}

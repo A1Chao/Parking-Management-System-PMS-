@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" width="960" height="280" font-family="'Microsoft YaHei', 'PingFang SC', 'Segoe UI', system-ui, sans-serif">
+  <defs>
+    <linearGradient id="heroBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F2942"/>
+    </linearGradient>
+    <linearGradient id="evPlate" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F0FDF4"/>
+      <stop offset="35%" stop-color="#DCFCE7"/>
+      <stop offset="100%" stop-color="#22C55E"/>
+    </linearGradient>
+    <linearGradient id="accentGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <pattern id="gridDots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#334155" opacity="0.55"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect width="960" height="280" rx="16" fill="url(#heroBg)" stroke="#334155" stroke-width="1.5"/>
+  <rect width="960" height="280" rx="16" fill="url(#gridDots)"/>
+
+  <!-- Top Accent Line -->
+  <rect x="44" y="34" width="76" height="4" rx="2" fill="url(#accentGlow)"/>
+  <text x="130" y="40" font-size="11.5" font-weight="bold" fill="#38BDF8" letter-spacing="1">SMART CAMPUS PARKING SYSTEM · 100% OFFLINE READY</text>
+
+  <!-- Main Title & Subtitle -->
+  <text x="44" y="86" font-size="32" font-weight="bold" fill="#F8FAFC">智慧停车管理系统</text>
+  <text x="44" y="116" font-size="14" fill="#94A3B8">基于 Django 5 + MySQL 8.0 + HyperLPR3 (ONNX) 的校园/园区全离线智慧停车平台</text>
+  <text x="44" y="138" font-size="12.5" fill="#64748B">双模车牌识别 · 自然日阶梯计费 · 月卡全周期管理 · 可视化分区车位图 · ECharts 下钻看板 · 异常与审计闭环</text>
+
+  <!-- Tech Stack Badges -->
+  <g transform="translate(44, 158)" font-size="11.5" font-weight="bold">
+    <rect x="0" y="0" width="96" height="26" rx="13" fill="#1E3A8A" stroke="#3B82F6" stroke-width="1"/>
+    <text x="48" y="17" text-anchor="middle" fill="#DBEAFE">Python 3.12</text>
+
+    <rect x="106" y="0" width="92" height="26" rx="13" fill="#064E3B" stroke="#10B981" stroke-width="1"/>
+    <text x="152" y="17" text-anchor="middle" fill="#D1FAE5">Django 5.2</text>
+
+    <rect x="208" y="0" width="92" height="26" rx="13" fill="#78350F" stroke="#F59E0B" stroke-width="1"/>
+    <text x="254" y="17" text-anchor="middle" fill="#FEF3C7">MySQL 8.0</text>
+
+    <rect x="310" y="0" width="128" height="26" rx="13" fill="#4C1D95" stroke="#8B5CF6" stroke-width="1"/>
+    <text x="374" y="17" text-anchor="middle" fill="#EDE9FE">HyperLPR3 ONNX</text>
+
+    <rect x="448" y="0" width="136" height="26" rx="13" fill="#1E293B" stroke="#64748B" stroke-width="1"/>
+    <text x="516" y="17" text-anchor="middle" fill="#E2E8F0">Bootstrap 5 + ECharts</text>
+  </g>
+
+  <!-- Bottom 4 Feature Pills -->
+  <g transform="translate(44, 206)">
+    <rect x="0" y="0" width="136" height="44" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="14" y="19" font-size="11" fill="#94A3B8">静态与模型权重</text>
+    <text x="14" y="36" font-size="13" font-weight="bold" fill="#34D399">全本地离线部署</text>
+
+    <rect x="148" y="0" width="136" height="44" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="162" y="19" font-size="11" fill="#94A3B8">抓拍 + 上传双驱动</text>
+    <text x="162" y="36" font-size="13" font-weight="bold" fill="#38BDF8">蓝绿特牌毫秒识别</text>
+
+    <rect x="296" y="0" width="136" height="44" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="310" y="19" font-size="11" fill="#94A3B8">纯函数零硬编码</text>
+    <text x="310" y="36" font-size="13" font-weight="bold" fill="#FBBF24">跨自然日精确计费</text>
+
+    <rect x="444" y="0" width="140" height="44" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="458" y="19" font-size="11" fill="#94A3B8">5类异常 · 17类动作</text>
+    <text x="458" y="36" font-size="13" font-weight="bold" fill="#C084FC">双角色权限与审计</text>
+  </g>
+
+  <!-- Right Side Vector Visual: Smart LPR Camera & Gate HUD -->
+  <g transform="translate(640, 32)">
+    <rect x="0" y="0" width="282" height="218" rx="12" fill="#0B1220" stroke="#334155" stroke-width="1.5"/>
+
+    <!-- HUD Header -->
+    <rect x="0" y="0" width="282" height="32" rx="12" fill="#1E293B"/>
+    <rect x="0" y="20" width="282" height="12" fill="#1E293B"/>
+    <circle cx="16" cy="16" r="4.5" fill="#EF4444"/>
+    <circle cx="30" cy="16" r="4.5" fill="#F59E0B"/>
+    <circle cx="44" cy="16" r="4.5" fill="#22C55E"/>
+    <text x="266" y="20" text-anchor="end" font-size="10.5" font-family="Consolas, monospace" fill="#38BDF8">LIVE · GATE-ENTRY</text>
+
+    <!-- Viewfinder Corners -->
+    <path d="M 24 58 L 24 46 L 36 46" fill="none" stroke="#38BDF8" stroke-width="2"/>
+    <path d="M 258 58 L 258 46 L 246 46" fill="none" stroke="#38BDF8" stroke-width="2"/>
+    <path d="M 24 134 L 24 146 L 36 146" fill="none" stroke="#38BDF8" stroke-width="2"/>
+    <path d="M 258 134 L 258 146 L 246 146" fill="none" stroke="#38BDF8" stroke-width="2"/>
+
+    <!-- Simulated EV Green License Plate -->
+    <rect x="48" y="64" width="186" height="58" rx="6" fill="url(#evPlate)" stroke="#15803D" stroke-width="2"/>
+    <rect x="53" y="69" width="176" height="48" rx="4" fill="none" stroke="#166534" stroke-width="1" stroke-dasharray="3 2"/>
+    <circle cx="96" cy="93" r="3" fill="#14532D"/>
+    <text x="74" y="102" text-anchor="middle" font-size="22" font-weight="bold" fill="#052E16">粤B</text>
+    <text x="164" y="102" text-anchor="middle" font-size="22" font-weight="bold" font-family="Consolas, 'Microsoft YaHei', sans-serif" fill="#052E16" letter-spacing="1.5">D12345</text>
+
+    <!-- Bounding Box Tag -->
+    <rect x="48" y="47" width="128" height="17" rx="3" fill="#0284C7"/>
+    <text x="112" y="59" text-anchor="middle" font-size="10" font-weight="bold" fill="#FFFFFF">绿牌新能源 · 98.6% (18ms)</text>
+
+    <!-- Recognition Result & Action Status -->
+    <rect x="16" y="158" width="250" height="46" rx="8" fill="#064E3B" stroke="#10B981" stroke-width="1.2"/>
+    <circle cx="36" cy="181" r="9" fill="#10B981"/>
+    <path d="M 31.5 181 L 35 184.5 L 41 177.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="177" font-size="12" font-weight="bold" fill="#ECFDF5">自动抬杆放行 · 已分配 EV-002</text>
+    <text x="54" y="194" font-size="10.5" fill="#A7F3D0">有效月卡车辆 · 60s 幂等保护已开启</text>
+  </g>
+</svg>

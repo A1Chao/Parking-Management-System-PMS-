@@ -1,0 +1,55 @@
+<div class="table-responsive">
+  <table class="table table-hover sp-table mb-0">
+    <thead>
+      <tr>
+        <th>记录单号</th>
+        <th>车牌号</th>
+        <th>入场时间</th>
+        <th>出场时间</th>
+        <th>停留时长</th>
+        <th>实收金额</th>
+        <th>状态</th>
+        <th>出口图</th>
+        <th>计费明细</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for rec in recent_exits %}
+      <tr>
+        <td class="small text-muted">{{ rec.record_no }}</td>
+        <td>
+          <span class="plate-badge {% if rec.plate_number|length == 8 %}plate-badge-ev{% else %}plate-badge-blue{% endif %}">
+            {{ rec.plate_number }}
+          </span>
+        </td>
+        <td class="small">{{ rec.entry_time|date:"m-d H:i"|default:"-" }}</td>
+        <td class="small">{{ rec.exit_time|date:"m-d H:i:s" }}</td>
+        <td>{{ rec.duration_display }}</td>
+        <td class="fw-bold text-success">¥{{ rec.amount }}</td>
+        <td>
+          {% if rec.status == 'paid' %}
+            <span class="badge bg-success">已收费</span>
+          {% elif rec.status == 'monthly' %}
+            <span class="badge bg-primary">月卡</span>
+          {% elif rec.status == 'free' %}
+            <span class="badge bg-info text-dark">免费</span>
+          {% else %}
+            <span class="badge bg-danger">{{ rec.get_status_display }}</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if rec.exit_image %}
+            <img src="{{ rec.exit_image.url }}" class="thumb-img"
+                 onclick="SP.previewImage('{{ rec.exit_image.url }}', '{{ rec.plate_number }} 出口抓拍')" alt="出口图">
+          {% else %}-{% endif %}
+        </td>
+        <td class="small text-muted" style="max-width: 280px;">
+          <div class="text-truncate" title="{{ rec.billing_detail }}">{{ rec.billing_detail }}</div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="text-center py-4 text-muted">暂无出场结算记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

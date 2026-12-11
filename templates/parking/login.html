@@ -1,0 +1,113 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - 智慧停车管理系统</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="login-page">
+  <div class="login-card p-4 p-md-5">
+    <div class="text-center mb-4">
+      <div class="d-inline-flex align-items-center justify-content-center rounded-4 bg-primary text-white fw-bold mb-3"
+           style="width: 56px; height: 56px; font-size: 1.6rem;">
+        P
+      </div>
+      <h4 class="fw-bold mb-1">智慧停车管理系统</h4>
+      <p class="text-muted small mb-0">校园 / 园区智能车牌识别与计费管理平台</p>
+    </div>
+
+    <form id="loginForm" method="post" action="{% url 'parking:login' %}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next|default:'/' }}">
+      <div class="alert alert-danger py-2 small sp-form-alert d-none"></div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">用户名</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-person"></i></span>
+          <input type="text" name="username" class="form-control" value="{{ username|default:'' }}"
+                 placeholder="请输入用户名" autocomplete="username" required>
+        </div>
+        <div class="invalid-feedback sp-field-error" data-field="username"></div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">密码</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-lock"></i></span>
+          <input type="password" name="password" class="form-control"
+                 placeholder="请输入登录密码" autocomplete="current-password" required>
+        </div>
+        <div class="invalid-feedback sp-field-error" data-field="password"></div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label fw-semibold small">图形验证码</label>
+        <div class="d-flex gap-2 align-items-start">
+          <div class="flex-grow-1">
+            <input type="text" name="captcha" class="form-control text-uppercase"
+                   placeholder="输入 4 位验证码" maxlength="4" autocomplete="off" required>
+            <div class="invalid-feedback sp-field-error" data-field="captcha"></div>
+          </div>
+          <img id="captchaImg" src="{% url 'parking:captcha' %}" alt="验证码"
+               title="点击刷新验证码" class="rounded border"
+               style="height: 38px; width: 120px; cursor: pointer;">
+        </div>
+        <div class="form-text small">看不清？点击验证码图片即可刷新</div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" id="loginSubmitBtn">
+        <i class="bi bi-box-arrow-in-right me-1"></i>立即登录
+      </button>
+    </form>
+
+    <div class="mt-4 pt-3 border-top small text-muted">
+      <div class="fw-semibold text-dark mb-1">演示默认账号（初始化后可用）：</div>
+      <div>管理员：<code>admin</code> / <code>admin123</code></div>
+      <div>收费员：<code>operator</code> / <code>operator123</code></div>
+    </div>
+  </div>
+
+  <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'js/app.js' %}"></script>
+  <script>
+    (function () {
+      const captchaImg = document.getElementById("captchaImg");
+      const form = document.getElementById("loginForm");
+      const submitBtn = document.getElementById("loginSubmitBtn");
+
+      function refreshCaptcha() {
+        captchaImg.src = "{% url 'parking:captcha' %}?t=" + Date.now();
+      }
+      captchaImg.addEventListener("click", refreshCaptcha);
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        SP.clearFormErrors(form);
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>登录中...';
+        try {
+          const res = await SP.ajaxPost(form.action, new FormData(form));
+          if (res.status) {
+            window.location.href = (res.data && res.data.redirect) || "/";
+          } else {
+            SP.renderFormErrors(form, res.errors, res.error);
+            form.querySelector('[name="captcha"]').value = "";
+            refreshCaptcha();
+          }
+        } catch (err) {
+          SP.renderFormErrors(form, null, "网络请求异常，请重试");
+          refreshCaptcha();
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i>立即登录';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

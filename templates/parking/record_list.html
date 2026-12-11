@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}停车记录与台账 - 智慧停车管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h4 class="fw-bold mb-1">停车记录与台账</h4>
+    <p class="text-muted small mb-0">全生命周期车辆进出场台账，支持按车牌、状态与日期筛选、Excel 导出、补录结算与批量作废</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if can_manage %}
+      <button class="btn btn-outline-danger btn-sm" id="btnBatchVoid">
+        <i class="bi bi-slash-circle me-1"></i>批量作废
+      </button>
+      <a href="{% url 'parking:record_export' %}?plate={{ filters.plate|urlencode }}&status={{ filters.status|urlencode }}&start_date={{ filters.start_date|urlencode }}&end_date={{ filters.end_date|urlencode }}"
+         class="btn btn-success btn-sm">
+        <i class="bi bi-file-earmark-arrow-down me-1"></i>按当前条件导出 Excel
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 多条件筛选栏 -->
+<div class="sp-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">车牌号</label>
+      <input type="text" name="plate" value="{{ filters.plate }}" class="form-control form-control-sm text-uppercase"
+             placeholder="输入车牌关键字">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">状态</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">全部状态</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">开始日期</label>
+      <input type="date" name="start_date" value="{{ filters.start_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">结束日期</label>
+      <input type="date" name="end_date" value="{{ filters.end_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>查询</button>
+      <a href="{% url 'parking:record_list' %}" class="btn btn-outline-secondary btn-sm">重置</a>
+    </div>
+  </form>
+</div>
+
+<!-- 表格容器 -->
+<div class="sp-card" id="recordTableContainer">
+  {% include "parking/partials/record_table.html" %}
+</div>
+
+<!-- 详情弹窗 -->
+<div class="modal fade" id="recordDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold">停车记录详情：<span id="rdNo"></span></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="recordDetailBody">加载中...</div>
+    </div>
+  </div>
+</div>
+
+<!-- 补录结算弹窗 -->
+<div class="modal fade" id="backfillModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="recBackfillForm" novalidate>
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">补录出场结算：<span id="bfRecPlate"></span></h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger py-2 small sp-form-alert d-none"></div>
+          <input type="hidden" id="bfRecId">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">入场时间</label>
+            <input type="datetime-local" name="entry_time" id="bfRecEntry" class="form-control">
+            <div class="invalid-feedback sp-field-error" data-field="entry_time"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">出场时间</label>
+            <input type="datetime-local" name="exit_time" id="bfRecExit" class="form-control">
+            <div class="invalid-feedback sp-field-error" data-field="exit_time"></div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label small fw-semibold">备注</label>
+            <input type="text" name="remark" class="form-control" placeholder="选填补录原因">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary btn-sm">确认补录结算</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 管理员改价弹窗 -->
+<div class="modal fade" id="adjustPriceModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form id="adjustPriceForm" novalidate>
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">人工改价：<span id="apPlate"></span></h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger py-2 small sp-form-alert d-none"></div>
+          <input type="hidden" id="apRecId">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">调整后金额 (元) *</label>
+            <input type="number" step="0.01" min="0" name="amount" id="apAmount" class="form-control" required>
+            <div class="invalid-feedback sp-field-error" data-field="amount"></div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label small fw-semibold">改价原因 *</label>
+            <textarea name="reason" id="apReason" rows="2" class="form-control" placeholder="必填，将写入操作审计日志" required></textarea>
+            <div class="invalid-feedback sp-field-error" data-field="reason"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-warning btn-sm fw-semibold">确认改价</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const container = document.getElementById("recordTableContainer");
+  const detailModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("recordDetailModal"));
+  const backfillModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("backfillModal"));
+  const adjustModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("adjustPriceModal"));
+
+  function reloadTable() {
+    SP.refreshPartial("#recordTableContainer", window.location.pathname + window.location.search);
+  }
+
+  container.addEventListener("change", (e) => {
+    if (e.target.id === "checkAllRecords") {
+      container.querySelectorAll(".record-row-check").forEach((cb) => (cb.checked = e.target.checked));
+    }
+  });
+
+  container.addEventListener("click", async (e) => {
+    const detailBtn = e.target.closest(".btn-record-detail");
+    if (detailBtn) {
+      const res = await SP.ajaxGet(`/api/records/${detailBtn.dataset.id}/`);
+      if (!res.status) { SP.showToast(res.error, "danger"); return; }
+      const r = res.data;
+      document.getElementById("rdNo").textContent = r.record_no;
+      document.getElementById("recordDetailBody").innerHTML = `
+        <div class="row g-3 small mb-3">
+          <div class="col-md-6"><strong>车牌号：</strong>${SP.escapeHtml(r.plate_number)}</div>
+          <div class="col-md-6"><strong>车主/手机：</strong>${SP.escapeHtml(r.owner_name)} (${SP.escapeHtml(r.phone)})</div>
+          <div class="col-md-6"><strong>停放车位：</strong>${SP.escapeHtml(r.space_code)}</div>
+          <div class="col-md-6"><strong>状态 / 来源：</strong>${SP.escapeHtml(r.status_display)} · ${SP.escapeHtml(r.source_display)}</div>
+          <div class="col-md-6"><strong>入场时间：</strong>${SP.escapeHtml(r.entry_time)}（置信度 ${SP.escapeHtml(r.entry_confidence)}）</div>
+          <div class="col-md-6"><strong>出场时间：</strong>${SP.escapeHtml(r.exit_time)}（置信度 ${SP.escapeHtml(r.exit_confidence)}）</div>
+          <div class="col-md-6"><strong>停车时长：</strong>${SP.escapeHtml(r.duration_display)}</div>
+          <div class="col-md-6"><strong>实收金额：</strong><span class="fw-bold text-success fs-6">¥${SP.escapeHtml(r.amount)}</span></div>
+          <div class="col-md-6"><strong>入场操作员：</strong>${SP.escapeHtml(r.operator)}</div>
+          <div class="col-md-6"><strong>出场操作员：</strong>${SP.escapeHtml(r.exit_operator)}</div>
+          <div class="col-12"><strong>计费明细：</strong><div class="p-2 bg-light rounded border mt-1">${SP.escapeHtml(r.billing_detail)}</div></div>
+          <div class="col-12"><strong>备注：</strong>${SP.escapeHtml(r.remark || "-")}</div>
+        </div>
+        <div class="row g-3">
+          <div class="col-6 text-center">
+            <div class="small text-muted mb-1">入口抓拍图</div>
+            ${r.entry_image_url ? `<img src="${r.entry_image_url}" class="img-fluid rounded border" style="max-height:200px;cursor:pointer;" onclick="SP.previewImage('${r.entry_image_url}','入口抓拍')">` : '<div class="text-muted small py-4 bg-light rounded">无入口抓拍图</div>'}
+          </div>
+          <div class="col-6 text-center">
+            <div class="small text-muted mb-1">出口抓拍图</div>
+            ${r.exit_image_url ? `<img src="${r.exit_image_url}" class="img-fluid rounded border" style="max-height:200px;cursor:pointer;" onclick="SP.previewImage('${r.exit_image_url}','出口抓拍')">` : '<div class="text-muted small py-4 bg-light rounded">无出口抓拍图</div>'}
+          </div>
+        </div>`;
+      detailModal.show();
+      return;
+    }
+
+    const bfBtn = e.target.closest(".btn-record-backfill");
+    if (bfBtn) {
+      document.getElementById("bfRecId").value = bfBtn.dataset.id;
+      document.getElementById("bfRecPlate").textContent = bfBtn.dataset.plate;
+      document.getElementById("bfRecEntry").value = bfBtn.dataset.entry || "";
+      const now = new Date();
+      document.getElementById("bfRecExit").value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      SP.clearFormErrors(document.getElementById("recBackfillForm"));
+      backfillModal.show();
+      return;
+    }
+
+    const apBtn = e.target.closest(".btn-record-adjust");
+    if (apBtn) {
+      document.getElementById("apRecId").value = apBtn.dataset.id;
+      document.getElementById("apPlate").textContent = apBtn.dataset.plate;
+      document.getElementById("apAmount").value = apBtn.dataset.amount;
+      document.getElementById("apReason").value = "";
+      SP.clearFormErrors(document.getElementById("adjustPriceForm"));
+      adjustModal.show();
+    }
+  });
+
+  document.getElementById("recBackfillForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    SP.clearFormErrors(form);
+    const id = document.getElementById("bfRecId").value;
+    const res = await SP.ajaxPost(`/api/records/${id}/backfill/`, new FormData(form));
+    if (res.status) {
+      backfillModal.hide();
+      SP.showToast(res.message, "success");
+      reloadTable();
+    } else {
+      SP.renderFormErrors(form, res.errors, res.error);
+    }
+  });
+
+  document.getElementById("adjustPriceForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    SP.clearFormErrors(form);
+    const id = document.getElementById("apRecId").value;
+    const res = await SP.ajaxPost(`/api/records/${id}/adjust-price/`, new FormData(form));
+    if (res.status) {
+      adjustModal.hide();
+      SP.showToast(res.message, "success");
+      reloadTable();
+    } else {
+      SP.renderFormErrors(form, res.errors, res.error);
+    }
+  });
+
+  const btnBatchVoid = document.getElementById("btnBatchVoid");
+  if (btnBatchVoid) {
+    btnBatchVoid.addEventListener("click", () => {
+      const ids = Array.from(container.querySelectorAll(".record-row-check:checked")).map((c) => c.value);
+      if (!ids.length) { SP.showToast("请先勾选需要作废的停车记录", "warning"); return; }
+      SP.confirmAction("批量作废确认", `确定将选中的 ${ids.length} 条停车记录作废吗？若在场将同步释放车位。`, async () => {
+        const res = await SP.ajaxPost("{% url 'parking:record_batch_void' %}", {
+          ids_csv: ids.join(","),
+          reason: "管理员台账批量作废",
+        });
+        if (res.status) { SP.showToast(res.message, "success"); reloadTable(); }
+        else { SP.showToast(res.error, "danger"); }
+      });
+    });
+  }
+})();
+</script>
+{% endblock %}
